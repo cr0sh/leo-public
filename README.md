@@ -1,7 +1,7 @@
 # Leo
 
 Leo serves [DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) on two Mac Studio
-M5 Ultra connected by Thunderbolt 5 RDMA. It is a tensor-parallel inference server written in Rust on
+M5 Ultra (64-core GPU) connected by Thunderbolt 5 RDMA. It is a tensor-parallel inference server written in Rust on
 [MLX](https://github.com/ml-explore/mlx), with its own Metal kernels, speculative decoding and an OpenAI-compatible HTTP
 API for text and images.
 
@@ -9,7 +9,8 @@ It supports this model on this hardware and nothing else. There are no prebuilt 
 
 ## Performance
 
-Two Mac Studio M5 Ultra, checkpoint 1214, no power limit. Decode is measured with thinking on, temperature 1.0 and
+Measured on two Mac Studio M5 Ultra, each with a **64-core GPU** and 256 GB of memory, on macOS 27.3 with the
+[system settings](#1-prepare-both-macs) below and no power limit. Decode is measured with thinking on, temperature 1.0 and
 `top_p` 1.0, speculative decoding included.
 
 | Decode | Tokens per second | Measured |
@@ -33,7 +34,8 @@ Two Mac Studio M5 Ultra, checkpoint 1214, no power limit. Decode is measured wit
 
 ## What you need
 
-- **Two Mac Studio M5 Ultra.** Leo is developed on machines with 256 GB of memory; the weights take 160 GB on each.
+- **Two Mac Studio M5 Ultra.** Leo is developed and tested only on the model with the 64-core GPU and 256 GB of memory. The
+  weights take 160 GB on each.
 - **Two Thunderbolt 5 cables** between them. The examples use the ports `en4` and `en3`.
 - **macOS 27 or later** on both.
 - **SSD space:** the download is 510 GB, on the first Mac only. Both Macs need another 203 GB or so for the Engram
@@ -62,11 +64,52 @@ builds, and coordinates the two).
    sudo ifconfig en4 alias 10.0.0.2/30 && sudo ifconfig en3 alias 10.0.1.2/30
    ```
 
-3. **Turn off the wired-memory collector on both:** `sudo sysctl iogpu.disable_wired_collector=1`
+3. **Change two GPU memory settings on both:**
+
+   ```sh
+   sudo sysctl iogpu.wired_limit_mb=237568
+   sudo sysctl iogpu.disable_wired_collector=1
+   ```
+
+   | Setting | Effect |
+   |---|---|
+   | `iogpu.wired_limit_mb=237568` | Lets the GPU use up to 232 GiB of the 256. Leo doesn't check it, and we have not tested the default. |
+   | `iogpu.disable_wired_collector=1` | Stops macOS from unwiring the weights during long prefills. Otherwise decoding stalls for about 1 s after a prompt of 8K tokens or more. Leo warns when it is not set. |
+
 4. **Set up SSH from host-b to host-a** with a key and without a password prompt, over the `en4` address. Connect once by hand
    and accept the host key: Leo refuses unknown ones.
 
-Addresses set with `ifconfig` and the `sysctl` are lost on a restart; repeat steps 2 and 3 then.
+The test machines also never sleep: `sudo pmset -a sleep 0 disksleep 0 displaysleep 0 powernap 0`.
+
+**After a restart,** the addresses from step 2 and both settings from step 3 are gone. Set them again, or let macOS apply the
+settings at every start. For that, save this as `/Library/LaunchDaemons/local.leo.sysctl.plist` on both Macs:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.leo.sysctl</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>for i in $(seq 60); do if /usr/sbin/sysctl iogpu.wired_limit_mb=237568 &amp;&amp; /usr/sbin/sysctl iogpu.disable_wired_collector=1; then exit 0; fi; sleep 2; done; exit 1</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+```
+
+Then load it once:
+
+```sh
+sudo chown root:wheel /Library/LaunchDaemons/local.leo.sysctl.plist
+sudo chmod 644 /Library/LaunchDaemons/local.leo.sysctl.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/local.leo.sysctl.plist
+```
 
 ### 2. Build, on host-b
 

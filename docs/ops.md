@@ -47,7 +47,8 @@ document calls them host-a and host-b; the example addresses are leo.example.tom
 - Keep ≥ 24 GB available on host-b (the launch preflight refuses below it). A running server has a floor of its own on
   both Macs, leo.toml's `[memory] floor_gb` (default 16 GB, section 8): it refuses a prompt whose prefill would take
   memory below that (section 6).
-- After a reboot of either Mac, set `sudo sysctl iogpu.disable_wired_collector=1` on it (section 9).
+- Both Macs have a 64-core GPU and 256 GB of memory, and run with `iogpu.wired_limit_mb=237568` and
+  `iogpu.disable_wired_collector=1`. A reboot resets both; set them again (section 9).
 
 ## 2. Build and install
 
@@ -4120,6 +4121,15 @@ Keep `prefill_batch_from = 2`, the smallest useful group when tails are already 
 thinking.
 
 ## 9. After a reboot: the IOGPU wired collector
+
+Two settings are lost at a reboot. The [README](../README.md#1-prepare-both-macs) has a LaunchDaemon that sets both at every
+start. The first is the GPU's memory limit, on both Macs:
+
+```
+sudo sysctl iogpu.wired_limit_mb=237568
+```
+
+The test machines have had it at every start since 2026-11-24. Leo does not check it. The second is the collector:
 
 macOS's IOGPU wired-memory collector must be off on both Macs. The setting is not persistent: set it again after
 every reboot.
