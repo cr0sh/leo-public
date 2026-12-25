@@ -1,0 +1,23 @@
+[package]
+name = "leo"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+leo-check.workspace = true
+leo-lock.workspace = true
+leo-rank = { path = "../leo-rank" }
+leo-shm.workspace = true
+leoctl = { path = "../leoctl" }
+
+[dev-dependencies]
+hex.workspace = true
+leo-obs.workspace = true
+leo-paths.workspace = true
+libc.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+# Lifecycle tests pause the CLI at durable journal steps.
+leoctl = { path = "../leoctl", features = ["test-epoch-pause"] }

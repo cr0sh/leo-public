@@ -1,0 +1,20 @@
+[package]
+name = "leo-tp"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+cxx.workspace = true
+hex.workspace = true
+leo-mlx.workspace = true
+leo-mlx-sys.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+half.workspace = true
+libc.workspace = true
+tempfile.workspace = true

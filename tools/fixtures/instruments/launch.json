@@ -1,0 +1,36 @@
+{
+  "run_dir": "RUN_DIR",
+  "label": "prof",
+  "kind": "run",
+  "argv": [
+    "bench",
+    "--reps",
+    "1"
+  ],
+  "launcher_pid": 1000,
+  "host": "host-b",
+  "phase": "running",
+  "ranks": [
+    {
+      "rank": 0,
+      "host": "host-a",
+      "ssh": "host-a",
+      "local": false,
+      "pid": 44340,
+      "exit_code": null
+    },
+    {
+      "rank": 1,
+      "host": "host-b",
+      "ssh": "host-b",
+      "local": true,
+      "pid": 73109,
+      "exit_code": null
+    }
+  ],
+  "forward_pid": null,
+  "started_at": "2026-12-16T00:00:00Z",
+  "updated_at": "2026-12-16T00:00:05Z",
+  "ended_at": null,
+  "exit_code": null
+}

@@ -1,0 +1,21 @@
+[package]
+name = "leo-shm"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+hex.workspace = true
+leo-lock.workspace = true
+leo-obs.workspace = true
+leo-paths.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

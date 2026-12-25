@@ -1,0 +1,13 @@
+#!/bin/bash
+# Test double of rsync from a fake ssh host that is this Mac: `rsync ... host:SRC/ DST/` copies SRC's contents into
+# DST. FAKE_RSYNC_MODE: ok (default); fail (copies nothing, exit 23); short (copies, then empties one file).
+while [ $# -gt 2 ]; do shift; done
+src=${1#*:}
+dst=$2
+mode=${FAKE_RSYNC_MODE:-ok}
+if [ "$mode" = fail ]; then echo "rsync: connection unexpectedly closed" >&2; exit 23; fi
+mkdir -p "$dst" && cp -R "$src." "$dst" || exit 1
+if [ "$mode" = short ]; then
+  f=$(find "$dst" -type f -name '*.xctrace.log' | head -1)
+  : > "$f"
+fi

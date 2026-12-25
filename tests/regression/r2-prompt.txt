@@ -1,0 +1,1 @@
+Write a Rust type `RangeSet` that stores a set of `u64` values as sorted, disjoint, non-adjacent half-open ranges. Provide `insert`, `remove`, `contains`, `len` and an iterator over the gaps inside a given window. Use only the standard library, explain the invariant briefly, and include unit tests, one of which compares the type with a simple model.

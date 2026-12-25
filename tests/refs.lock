@@ -1,0 +1,19 @@
+# External bundles use two fields; the in-repo regression baseline below uses three.
+# One line "<kind> <sha256>" per external bundle (docs/design.md, section 3) in
+# Leo's data dir, ${XDG_DATA_HOME:-~/.local/share}/leo/<kind>/<sha256>/ (leo_paths::Paths::bundle; same path on both
+# Macs). The sha256 is that of the bundle's MANIFEST.sha256 (`shasum -a 256` of the bundle's reference files,
+# relative paths, sorted by path); check with
+# `cd ~/.local/share/leo/<kind>/<sha256> && shasum -a 256 -c MANIFEST.sha256`.
+refs e7f7e33f6a6ce5fdfa121a75dd18cd9e23f3d02626867375ec06df03f77d865a
+ffn 897a2fe7a9bc256f7a775b6ff183860cf3f1eed8f512548236aa1563fddc761e
+index df3bdfffc8f7d2b9100583272667e609b36ba607d5b06b8f8de83def3a238003
+prefill_ffn 1033877c466a585e971f85c1104e3ee10fc3891a682b6f574f37c12f70a43936
+dspark-refs 4867fadb6b0d70b28e98b11a4a3840bcd76df625134f42d1f6439ea764b64db5
+prefill_attn bf7db401bc2f9899790f500900372596395cf76b14db2f1c6b7b5929101f2614
+dspark-draft 43ca1248f99d50f5240883f5cc03be0b6b6c97bf35b443a53afc5510cd51f7db
+
+# In-repo regression baseline: regression-baseline <file sha256> <repo path>.
+# DeepSeek-V4.1-Flash-1214 @ 8108c1f477ea07125394e8be834696f6f9b13cfe, recorded 2026-12-22
+# with ad3c978 plus the regression command, MLX 0.32.5, Leo build
+# 68c396a3273ef8d3f9e77293832d38b5d424e5d0e5d2ffc674b1d86edcb6a078.
+regression-baseline ed88475b4b5d3226f317b7e3cf5e2015cab360531af241c7717786378b6995e9 tests/regression/flash-1214-8108c1f4.json

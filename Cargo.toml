@@ -1,0 +1,82 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["third_party/image-webp"]
+
+[workspace.package]
+edition = "2024"
+
+# Plain requirements; the committed Cargo.lock fixes the versions. Crates use `name.workspace = true`; add new shared
+# dependencies here.
+[workspace.dependencies]
+anyhow = "1.0.105"
+axum = "0.8.9"
+# Inline data: URL images (leo-vision) and packed tokens in control messages (leo-engine); the version reqwest already
+# brings in.
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive"] }
+cxx = "1.0.205"
+cxx-build = "1.0.205"
+# DeepSeek's official chat format (request conversion, V4.1 prompt rendering, output parsing); only leo-rank uses it.
+deepseek-recipe = "0.2.0"
+deepseek-recipe-core = "0.2.0"
+deepseek-recipe-encoding = "0.2.0"
+futures = "0.3.34"
+half = "2.7.1"
+hex = "0.4.3"
+# WebP decoding (leo-vision only): image-rs's pure-Rust decoder.
+image-webp = "0.2.5"
+# Test fixtures only (leo-vision's tests encode baseline, progressive, grayscale and CMYK JPEGs in-test).
+jpeg-encoder = { version = "0.7.1", default-features = false, features = ["std"] }
+libc = "0.2.191"
+memmap2 = "0.9.12"
+# Traces to the OTLP/HTTP endpoint (leo-obs only): protobuf over reqwest's blocking client, exported by the SDK's
+# BatchSpanProcessor on its own thread (no async runtime). opentelemetry, _sdk and -otlp share a minor version;
+# tracing-opentelemetry 0.(N+1) goes with opentelemetry 0.N.
+opentelemetry = { version = "0.33.1", default-features = false, features = ["trace"] }
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
+opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace"] }
+# PNG decoding (leo-vision only): image-rs's pure-Rust decoder.
+png = "0.18.1"
+rand_chacha = "0.10.0"
+rand_core = "0.10.1"
+# The ClickHouse row writer (leo-obs only); the same reqwest opentelemetry-otlp uses, so there is one HTTP stack.
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking"] }
+safetensors = "0.8.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.2"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokenizers = "0.23.2"
+tokio = { version = "1.54.1", features = ["full"] }
+toml = "1.2.3"
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1.44"
+tracing-opentelemetry = { version = "0.34.0", default-features = false }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# JPEG decoding (leo-vision only): pure Rust, the decoder image-rs uses; no x86 SIMD paths on these Macs.
+zune-jpeg = { version = "0.5.17", default-features = false, features = ["std", "neon"] }
+
+leo-check = { path = "crates/leo-check" }
+leo-engine = { path = "crates/leo-engine" }
+leo-lock = { path = "crates/leo-lock" }
+leo-model = { path = "crates/leo-model" }
+leo-obs = { path = "crates/leo-obs" }
+leo-paths = { path = "crates/leo-paths" }
+leo-quiet = { path = "crates/leo-quiet" }
+leo-mlx = { path = "crates/leo-mlx" }
+leo-mlx-sys = { path = "crates/leo-mlx-sys" }
+leo-server = { path = "crates/leo-server" }
+leo-shm = { path = "crates/leo-shm" }
+leo-tp = { path = "crates/leo-tp" }
+leo-vision = { path = "crates/leo-vision" }
+leo-weights = { path = "crates/leo-weights" }
+
+[patch.crates-io]
+image-webp = { path = "third_party/image-webp" }
+
+# Tests replay whole reference bundles on the GPU and compare on the host; at opt-level 0 that is 3x slower than at 1.
+# Debug assertions and overflow checks stay on. opt-level 2 builds slower and runs no faster.
+[profile.dev]
+opt-level = 1

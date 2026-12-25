@@ -1,0 +1,30 @@
+[package]
+name = "leo-model"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+half.workspace = true
+hex.workspace = true
+leo-lock.workspace = true
+leo-mlx.workspace = true
+leo-paths.workspace = true
+leo-shm.workspace = true
+leo-tp.workspace = true
+leo-weights.workspace = true
+libc.workspace = true
+memmap2.workspace = true
+rand_chacha.workspace = true
+rand_core.workspace = true
+safetensors.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokenizers.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+leo-mlx-sys.workspace = true

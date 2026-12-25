@@ -1,0 +1,10 @@
+/target
+**/*.metallib
+.DS_Store
+__pycache__/
+# Instruments captures (tools/instruments.py writes them to run dirs under <state>): never commit one
+*.trace
+*.copy-failed*
+*.toc.xml
+*.xctrace.log
+/instruments/

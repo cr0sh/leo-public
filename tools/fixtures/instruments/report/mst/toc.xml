@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<trace-toc>
+    <run number="1">
+        <info>
+            <target>
+                <device platform="macOS" model="Mac Studio" memory-size="274877906944" name="Mac Studio" os-version="27.2.1 (26B131)" uuid="00000000-0000-0000-0000-000000000000" />
+                <process arguments="/opt/leo/run/rank1/signpost-clock.jsonl" type="launched" return-exit-status="0" name="leo-rank" pid="26675" termination-reason="exit(0)" />
+            </target>
+            <summary>
+                <start-date>2026-12-16T13:58:28.896+09:00</start-date>
+                <end-date>2026-12-16T13:58:33.021+09:00</end-date>
+                <duration>4.124739</duration>
+                <end-reason>Target app exited</end-reason>
+                <instruments-version>27.2 (27B52)</instruments-version>
+                <template-name>Metal System Trace</template-name>
+                <recording-mode>Deferred</recording-mode>
+                <time-limit>6 seconds</time-limit>
+                <intruments-recording-settings>
+                    <instrument name="Metal Application">
+                        <array>
+                            <dictionary>
+                                <key name="GPU">
+                                    <value>Counter Set: (null)</value>
+                                    <value>Shader Timeline: Disabled</value>
+                                    <value>Induced GPU Performance State: Default</value>
+                                </key>
+                            </dictionary>
+                        </array>
+                    </instrument>
+                    <instrument name="Metal GPU Counters">
+                        <array>
+                            <dictionary>
+                                <key name="GPU">
+                                    <value>Counter Set: Performance Limiters</value>
+                                    <value>Shader Timeline: Enabled</value>
+                                    <value>Induced GPU Performance State: Default</value>
+                                </key>
+                            </dictionary>
+                        </array>
+                    </instrument>
+                    <instrument name="Hangs">
+                        <options>
+                            <option key="Reporting Threshold" value="Include Brief Unresponsiveness (&gt;100ms)" />
+                        </options>
+                    </instrument>
+                    <instrument name="os_signpost">
+                        <options>
+                            <option key="Dynamic Subsystems" value="" />
+                        </options>
+                    </instrument>
+                </intruments-recording-settings>
+            </summary>
+        </info>
+        <processes>
+            <process name="leo-rank" pid="26675" path="/opt/leo/bin/leo-rank" />
+            </processes>
+        <data>
+            <table schema="metal-application-encoders-list" target-pid="SINGLE" />
+            <table codes="&quot;0x85,0x92&quot; &quot;0x85,0x93&quot; &quot;0x85,0xae&quot;" schema="kdebug" />
+            <table schema="time-info" />
+            <table schema="tick" />
+            <table schema="gpu-counter-value" />
+            <table sample-rate-micro-seconds="1000" target="SINGLE" schema="time-sample" callstack="user" all-thread-states="NO" />
+            <table schema="metal-gpu-intervals" target-pid="SINGLE" />
+            <table target-pid="SINGLE" context-switch-sampling="0" high-frequency-sampling="0" schema="time-profile" needs-kernel-callstack="0" record-waiting-threads="0" />
+            <table schema="gpu-counter-info" counter-profile="0" counter-device="0" shader-profiler="0" />
+            <table schema="gpu-counter-info" counter-profile="3" counter-device="0" shader-profiler="1" />
+            <table schema="metal-gpu-counter-profile" counter-profile="0" counter-device="0" shader-profiler="0" />
+            <table schema="metal-gpu-counter-profile" counter-profile="3" counter-device="0" shader-profiler="1" />
+            <table schema="metal-gpu-counter-intervals" />
+            <table schema="os-signpost" category="InduceCondition" subsystem="&quot;com.apple.ConditionInducer.LowSeverity&quot;" />
+            <table schema="os-signpost" category="CAMetalLayer" subsystem="&quot;com.apple.coreanimation&quot;" />
+            <table schema="os-signpost" category="&quot;CAMetalLayer.Stalls&quot;" subsystem="&quot;com.apple.coreanimation&quot;" />
+            <table schema="os-signpost" category="ShaderTimeline" subsystem="&quot;com.apple.Metal.AGXSignposts&quot;" />
+            <table schema="os-signpost" target-pid="SINGLE" />
+            </data>
+        <tracks />
+    </run>
+</trace-toc>

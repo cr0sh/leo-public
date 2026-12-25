@@ -1,0 +1,11 @@
+# `ps -o comm= -p P`, `ps -o ucomm= -p P`, `ps -o command= -p P` of sample processes, one case per block:
+# name | comm | ucomm | command | accepted
+rank | /opt/leo/bin/leo-rank | leo              | /opt/leo/bin/leo-rank --drain-grace 30 --throttle quiet | yes
+rank, spaced path | /opt/my bin/leo-rank | leo | /opt/my bin/leo-rank bench --reps 1 | yes
+rank, no args | leo-rank | leo | leo-rank | yes
+gone | | | | no
+other program | /bin/sleep | sleep | /bin/sleep 30 | no
+leo, not a rank | /opt/leo/bin/leoctl | leo | /opt/leo/bin/leoctl run -- bench | no
+renamed argv[0] | /x/leo-rank | sleep | /x/leo-rank 30 | no
+shell around a rank | /bin/bash | bash | /bin/bash -c /opt/leo/bin/leo-rank | no
+argv rewritten | /opt/leo/bin/leo-rank | leo | /opt/other/leo-rank --x | no

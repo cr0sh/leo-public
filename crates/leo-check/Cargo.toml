@@ -1,0 +1,18 @@
+[package]
+name = "leo-check"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+clap.workspace = true
+hex.workspace = true
+leo-lock.workspace = true
+leo-paths.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

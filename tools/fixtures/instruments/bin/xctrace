@@ -1,0 +1,42 @@
+#!/bin/bash
+# Test double of xctrace for tools/test_instruments.py. FAKE_XCTRACE_LOG gets one line per call ("<pid> <args>");
+# FAKE_XCTRACE_MODE picks what `record` does:
+#   ok          records for the time limit, then saves (exit 0)
+#   deny        fails to attach with a permission error (exit 1, no trace)
+#   hang        ignores the time limit; SIGINT leaves an unsaved bundle (exit 130)
+#   ignore-int  ignores the time limit and SIGINT (only SIGTERM ends it), unsaved bundle
+#   ignore-all  ignores the time limit, SIGINT and SIGTERM (only SIGKILL ends it), unsaved bundle
+# The last three are ready for signals (traps set, child started) before they create the bundle: once it exists, they
+# answer as described.
+fx=$(cd "$(dirname "$0")/.." && pwd)
+[ -z "${FAKE_XCTRACE_LOG:-}" ] || echo "$$ $*" >> "$FAKE_XCTRACE_LOG"
+cmd=$1
+shift
+sub=${1:-}
+out= limit=1 toc=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --output) out=$2; shift ;;
+    --time-limit) limit=${2%s}; shift ;;
+    --toc) toc=1 ;;
+  esac
+  shift
+done
+case $cmd in
+  version) echo "xctrace version 99.0 (fake)" ;;
+  list) cat "$fx/list-$sub.txt" ;;
+  export)
+    if [ $toc = 1 ]; then cp "$fx/toc.xml" "$out"; else echo '<?xml version="1.0"?><trace-query-result/>' > "$out"; fi
+    echo "Finished export to the file: $out" ;;
+  record)
+    echo "Starting recording (fake)"
+    case ${FAKE_XCTRACE_MODE:-ok} in
+      ok) sleep "$limit"; mkdir -p "$out"; echo data > "$out/data"; echo "Output file saved as: $out" ;;
+      deny) echo "Failed to attach to target process: task_for_pid failed: Operation not permitted"; exit 1 ;;
+      # the trap reads $!, which the fork itself sets: no moment at which a SIGINT would leave the sleep behind
+      hang) trap '[ -z "$!" ] || kill $!; echo "Stopping recording..."; exit 130' INT; sleep 60 & mkdir -p "$out"; wait ;;
+      ignore-int) trap '' INT; mkdir -p "$out"; exec sleep 60 ;;
+      ignore-all) trap '' INT TERM; mkdir -p "$out"; exec sleep 60 ;;
+    esac ;;
+  *) echo "fake xctrace: unknown command $cmd" >&2; exit 2 ;;
+esac

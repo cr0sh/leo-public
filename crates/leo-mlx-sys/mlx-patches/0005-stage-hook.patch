@@ -1,0 +1,254 @@
+--- a/mlx/backend/metal/device.cpp
++++ b/mlx/backend/metal/device.cpp
+@@ -70,6 +70,9 @@ static int leo_max_ops = 0, leo_max_mb = 0;
+ // leo: the encode and wait hook (device.h).
+ leo_mlx_encode_hook_fn leo_mlx_encode_hook = nullptr;
+ 
++// leo: the stage hook (device.h).
++leo_mlx_stage_hook_fn leo_mlx_stage_hook = nullptr;
++
+ // leo: compute-pass hook (mlx-patches/0002-trace-hooks.patch). Null unless the embedding program
+ // sets it. Called right before a compute encoder is created, with the command buffer and a new
+ // MTLComputePassDescriptor of MLX's dispatch type: it may attach counter sample buffers and returns
+@@ -447,6 +450,8 @@     int64_t offset /* = 0 */) {
+     const MTL::Buffer* buf,
+     int idx,
+     int64_t offset /* = 0 */) {
++  leo_enter_stage();
++  leo_raw_buffer_ = true;
+   // Record as both input and output to ensure synchronization between command
+   // buffers
+   all_inputs_.insert((void*)buf);
+@@ -458,6 +463,12 @@     int64_t offset /* = 0 */) {
+     const array& a,
+     int idx,
+     int64_t offset /* = 0 */) {
++  leo_enter_stage();
++  if (leo_stage_.repeats > 0) {
++    std::erase_if(leo_bound_, [idx](auto& b) { return b.index == idx; });
++    leo_bound_.push_back({idx, a.buffer().ptr(), a.offset() + offset, false});
++    leo_binding_ = true;
++  }
+   if (all_inputs_.insert(a.buffer().ptr()).second) {
+     buffer_sizes_ += a.data_size();
+   }
+@@ -481,6 +492,9 @@     int64_t offset /* = 0 */) {
+     int64_t offset /* = 0 */) {
+   // Add barriers before adding the output to the output set
+   set_input_array(a, idx, offset);
++  if (leo_stage_.repeats > 0) {
++    leo_bound_.back().output = true;
++  }
+   register_output_array(a);
+ }
+ 
+@@ -538,6 +552,9 @@     hook(LEO_MLX_DISPATCH, buffer_.get(), nullptr, 0, 
+   maybeInsertBarrier();
+   buffer_ops_++;
+   get_command_encoder()->dispatchThreadgroups(grid_dims, group_dims);
++  if (leo_stage_.repeats > 0) {
++    leo_repeat({grid_dims, group_dims, true});
++  }
+ }
+ 
+ void CommandEncoder::dispatch_threads(
+@@ -550,6 +567,53 @@     hook(LEO_MLX_DISPATCH, buffer_.get(), nullptr, 0, 
+   maybeInsertBarrier();
+   buffer_ops_++;
+   get_command_encoder()->dispatchThreads(grid_dims, group_dims);
++  if (leo_stage_.repeats > 0) {
++    leo_repeat({grid_dims, group_dims, false});
++  }
++}
++
++// leo: issue the dispatch just encoded again, with the bindings it left. An output that is also an input goes to a
++// scratch buffer, so that the inputs change no more. Not counted in buffer_ops_, so that the command buffer ends where
++// it would have.
++void CommandEncoder::leo_repeat(LeoMlxDispatch dispatch) {
++  leo_binding_ = false;
++  auto stage_hook = leo_mlx_stage_hook_get();
++  if (!stage_hook) {
++    return;
++  }
++  if (leo_raw_buffer_) {
++    stage_hook(LEO_MLX_STAGE_SKIPPED, nullptr, 0);
++    return;
++  }
++  auto* encoder = get_command_encoder();
++  std::vector<LeoBound> in_place;
++  for (auto& out : leo_bound_) {
++    if (out.output && std::any_of(leo_bound_.begin(), leo_bound_.end(), [&](auto& in) {
++          return !in.output && in.buffer == out.buffer;
++        })) {
++      in_place.push_back(out);
++      auto words = (static_cast<const MTL::Buffer*>(out.buffer)->length() + 3) / 4;
++      array scratch(allocator::malloc(words * 4), Shape{static_cast<int>(words)}, uint32);
++      encoder->setBuffer(static_cast<const MTL::Buffer*>(scratch.buffer().ptr()), out.offset, out.index);
++      add_temporary(std::move(scratch));
++    }
++  }
++  while (dispatch.repeat < leo_stage_.repeats) {
++    dispatch.repeat++;
++    if (auto hook = leo_mlx_encode_hook_get()) {
++      hook(LEO_MLX_DISPATCH, buffer_.get(), nullptr, 0, (uintptr_t)&dispatch, 1);
++    }
++    encoder->memoryBarrier(MTL::BarrierScopeBuffers);
++    if (dispatch.threadgroups) {
++      encoder->dispatchThreadgroups(dispatch.grid, dispatch.group);
++    } else {
++      encoder->dispatchThreads(dispatch.grid, dispatch.group);
++    }
++    stage_hook(LEO_MLX_STAGE_REPEATED, nullptr, 0);
++  }
++  for (auto& out : in_place) {
++    encoder->setBuffer(static_cast<const MTL::Buffer*>(out.buffer), out.offset, out.index);
++  }
+ }
+ 
+ void CommandEncoder::barrier() {
+--- a/mlx/backend/metal/device.h
++++ b/mlx/backend/metal/device.h
+@@ -53,12 +53,39 @@   LEO_MLX_CPU_EVENT_SIGNAL = 10, // CPU stream signall
+ struct LeoMlxDispatch {
+   MTL::Size grid, group;
+   bool threadgroups;
++  int repeat = 0; // the n-th extra issue of the dispatch before it (stage hook)
+ };
+ 
+ inline leo_mlx_encode_hook_fn leo_mlx_encode_hook_get() {
+   return __atomic_load_n(&leo_mlx_encode_hook, __ATOMIC_ACQUIRE);
+ }
+ 
++// leo: the stage hook (mlx-patches/0005-stage-hook.patch), defined in device.cpp. Null unless a probe arms it; while
++// null each site costs one atomic pointer load.
++enum LeoMlxStageEvent {
++  LEO_MLX_STAGE_BEGIN, // gpu::eval is about to encode `primitive`
++  LEO_MLX_STAGE_END, // it did, with `dispatches`
++  LEO_MLX_STAGE_CROSSING, // Fence::update is about to encode input_coherent and fence_update for the CPU stream
++  LEO_MLX_STAGE_REPEATED, // a dispatch was issued once more
++  LEO_MLX_STAGE_SKIPPED, // a dispatch to repeat was not: it binds a raw buffer
++};
++// How to encode from a BEGIN, END or CROSSING on.
++struct LeoMlxStage {
++  unsigned id = 0; // the stage
++  bool split = false; // end the encoder first if it holds another stage's dispatches
++  int repeats = 0; // issue each dispatch this many more times, each behind a buffer barrier
++  bool serial = false; // start in a new encoder that waits for every earlier one
++};
++typedef LeoMlxStage (*leo_mlx_stage_hook_fn)(
++    LeoMlxStageEvent event,
++    const mlx::core::Primitive* primitive,
++    int dispatches);
++extern leo_mlx_stage_hook_fn leo_mlx_stage_hook;
++
++inline leo_mlx_stage_hook_fn leo_mlx_stage_hook_get() {
++  return __atomic_load_n(&leo_mlx_stage_hook, __ATOMIC_ACQUIRE);
++}
++
+ namespace mlx::core::metal {
+ 
+ using MTLFCList =
+@@ -105,6 +132,11 @@       hook(LEO_MLX_PIPELINE, buffer_.get(), nullptr, 0
+     if (auto hook = leo_mlx_encode_hook_get()) {
+       hook(LEO_MLX_PIPELINE, buffer_.get(), nullptr, 0, (uintptr_t)kernel, 0);
+     }
++    leo_enter_stage();
++    if (!leo_binding_) {
++      leo_bound_.clear();
++      leo_raw_buffer_ = false;
++    }
+     get_command_encoder()->setComputePipelineState(kernel);
+   }
+ 
+@@ -164,8 +196,41 @@     if (nelems > 0) {
+     return buffer_ops_;
+   }
+ 
++  // leo: the stage hook's answer, for the dispatches from here on (mlx-patches/0005-stage-hook.patch).
++  void leo_set_stage(LeoMlxStage stage) {
++    leo_stage_ = stage;
++    leo_binding_ = false;
++  }
++
+  private:
+   MTL::ComputeCommandEncoder* get_command_encoder();
++
++  // leo: before a dispatch's first binding.
++  void leo_enter_stage() {
++    if (leo_stage_.split && encoder_ && leo_encoder_stage_ != leo_stage_.id) {
++      end_encoding();
++    }
++    leo_encoder_stage_ = leo_stage_.id;
++    if (leo_stage_.serial) {
++      leo_stage_.serial = false;
++      end_encoding();
++      wait_in_flight_ = true;
++    }
++  }
++  void leo_repeat(LeoMlxDispatch dispatch);
++
++  // leo: the stage being encoded, the encoder's, and the current dispatch's arrays by index (only to repeat it).
++  struct LeoBound {
++    int index;
++    const void* buffer;
++    int64_t offset;
++    bool output;
++  };
++  LeoMlxStage leo_stage_;
++  unsigned leo_encoder_stage_{0};
++  std::vector<LeoBound> leo_bound_;
++  bool leo_binding_{false};
++  bool leo_raw_buffer_{false};
+ 
+   Device& device_;
+   bool exiting_{false};
+--- a/mlx/backend/metal/eval.cpp
++++ b/mlx/backend/metal/eval.cpp
+@@ -45,6 +45,11 @@     uint64_t leo_t0 = leo_hook ? mach_absolute_time() 
+     auto leo_hook = leo_mlx_encode_hook_get();
+     uint64_t leo_t0 = leo_hook ? mach_absolute_time() : 0;
+     int leo_ops = leo_hook ? encoder.leo_buffer_ops() : 0;
++    auto leo_stage = leo_mlx_stage_hook_get();
++    int leo_stage_ops = encoder.leo_buffer_ops();
++    if (leo_stage) {
++      encoder.leo_set_stage(leo_stage(LEO_MLX_STAGE_BEGIN, &arr.primitive(), 0));
++    }
+     arr.primitive().eval_gpu(arr.inputs(), outputs);
+     if (leo_hook) {
+       auto* cb = encoder.get_command_buffer();
+@@ -56,6 +61,12 @@           0);
+           leo_t0,
+           cb == command_buffer && ops >= leo_ops ? ops - leo_ops : ops,
+           0);
++    }
++    if (leo_stage) {
++      auto* cb = encoder.get_command_buffer();
++      int ops = encoder.leo_buffer_ops();
++      ops = cb == command_buffer && ops >= leo_stage_ops ? ops - leo_stage_ops : ops;
++      encoder.leo_set_stage(leo_stage(LEO_MLX_STAGE_END, nullptr, ops));
+     }
+   }
+   // The kernel is queued, so a later failure must not run it again.
+--- a/mlx/backend/metal/fence.cpp
++++ b/mlx/backend/metal/fence.cpp
+@@ -136,6 +136,10 @@             0,
+   auto& compute_encoder = metal::get_command_encoder(stream);
+ 
+   // Launch input visibility kernels
++  auto leo_stage = cross_device ? leo_mlx_stage_hook_get() : nullptr;
++  if (leo_stage) {
++    compute_encoder.leo_set_stage(leo_stage(LEO_MLX_STAGE_CROSSING, nullptr, 0));
++  }
+   if (cross_device) {
+     auto kernel = d.get_kernel("input_coherent");
+     uint32_t nthreads = (x.data_size() * x.itemsize() + sizeof(uint32_t) - 1) /
+@@ -167,6 +171,9 @@         0,
+         0,
+         (uintptr_t)fence_.get(),
+         f.count);
++  }
++  if (leo_stage) {
++    compute_encoder.leo_set_stage(leo_stage(LEO_MLX_STAGE_END, nullptr, 0));
+   }
+ 
+   compute_encoder.get_command_buffer()->addCompletedHandler(

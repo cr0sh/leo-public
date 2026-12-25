@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+
+<trace-toc>
+    <run number="1">
+        <info>
+            <target>
+                <device platform="macOS" model="Mac Studio" memory-size="274877906944" name="Mac Studio" os-version="27.2.1 (26B131)" uuid="00000000-0000-0000-0000-000000000000"/>
+                <process type="attached" return-exit-status="0" name="leo-rank" pid="4242" termination-reason="exit(0)"/>
+            </target>
+            <summary>
+                <start-date>2026-12-16T09:36:46.209+09:00</start-date>
+                <end-date>2026-12-16T09:36:48.813+09:00</end-date>
+                <duration>2.604073</duration>
+                <end-reason>Time limit reached</end-reason>
+                <instruments-version>27.2 (27B52)</instruments-version>
+                <template-name>Metal System Trace</template-name>
+                <recording-mode>Deferred</recording-mode>
+                <time-limit>2 seconds</time-limit>
+            </summary>
+        </info>
+        <processes>
+            <process name="kernel" pid="0" path="/System/Library/Kernels/kernel"/>
+            <process name="leo-rank" pid="4242" path="/opt/leo/bin/leo"/>
+        </processes>
+        <data>
+            <table schema="tick" frequency="100"/>
+            <table schema="time-profile"/>
+            <table schema="time-sample"/>
+            <table schema="tick" frequency="10"/>
+            <table schema="gpu-counter-info"/>
+            <table schema="gpu-counter-value"/>
+            <table schema="metal-gpu-counter-intervals"/>
+            <table schema="metal-gpu-counter-profile"/>
+            <table schema="metal-gpu-intervals"/>
+            <table schema="metal-application-encoders-list"/>
+            <table schema="os-signpost" category="PointsOfInterest"/>
+            <table schema="os-signpost" category="DynamicTracing"/>
+            <table schema="kdebug"/>
+        </data>
+    </run>
+</trace-toc>

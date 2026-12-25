@@ -1,0 +1,19 @@
+[package]
+name = "leo-mlx-sys"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+cxx.workspace = true
+
+[build-dependencies]
+cxx-build.workspace = true
+hex.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+leo-lock.workspace = true
+leo-paths.workspace = true
+sha2.workspace = true

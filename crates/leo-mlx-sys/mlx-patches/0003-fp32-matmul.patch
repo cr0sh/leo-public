@@ -1,0 +1,12 @@
+--- a/mlx/backend/metal/matmul.cpp
++++ b/mlx/backend/metal/matmul.cpp
+@@ -1488,7 +1488,7 @@
+     return std::nullopt;
+   }
+
+-  if ((out.dtype() != float16) && (out.dtype() != bfloat16) &&
+-      (out.dtype() != float32)) {
++  // Leo: keep FP32 on the 0.32.5 path for bit-exact prefill router weights.
++  if ((out.dtype() != float16) && (out.dtype() != bfloat16)) {
+     return std::nullopt;
+   }

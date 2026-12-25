@@ -1,0 +1,232 @@
+{
+ "config": {
+  "vision_patch_size": 14,
+  "vision_downsample_ratio": 3,
+  "vision_max_n_token": 1024,
+  "vision_min_pixels": 295936,
+  "vision_max_wh_ratio": null,
+  "image_token_id": 129264
+ },
+ "plans": [
+  {
+   "width": 1,
+   "height": 1,
+   "n_llm_h": 13,
+   "n_llm_w": 13,
+   "padded_height": 546,
+   "padded_width": 546,
+   "n_vit_h": 39,
+   "n_vit_w": 39,
+   "n_tokens": 184
+  },
+  {
+   "width": 14,
+   "height": 14,
+   "n_llm_h": 13,
+   "n_llm_w": 13,
+   "padded_height": 546,
+   "padded_width": 546,
+   "n_vit_h": 39,
+   "n_vit_w": 39,
+   "n_tokens": 184
+  },
+  {
+   "width": 100,
+   "height": 60,
+   "n_llm_h": 11,
+   "n_llm_w": 17,
+   "padded_height": 434,
+   "padded_width": 714,
+   "n_vit_h": 31,
+   "n_vit_w": 51,
+   "n_tokens": 200
+  },
+  {
+   "width": 544,
+   "height": 544,
+   "n_llm_h": 13,
+   "n_llm_w": 13,
+   "padded_height": 546,
+   "padded_width": 546,
+   "n_vit_h": 39,
+   "n_vit_w": 39,
+   "n_tokens": 184
+  },
+  {
+   "width": 640,
+   "height": 480,
+   "n_llm_h": 12,
+   "n_llm_w": 16,
+   "padded_height": 490,
+   "padded_width": 644,
+   "n_vit_h": 35,
+   "n_vit_w": 46,
+   "n_tokens": 206
+  },
+  {
+   "width": 480,
+   "height": 640,
+   "n_llm_h": 16,
+   "n_llm_w": 12,
+   "padded_height": 644,
+   "padded_width": 490,
+   "n_vit_h": 46,
+   "n_vit_w": 35,
+   "n_tokens": 210
+  },
+  {
+   "width": 1024,
+   "height": 768,
+   "n_llm_h": 19,
+   "n_llm_w": 25,
+   "padded_height": 770,
+   "padded_width": 1036,
+   "n_vit_h": 55,
+   "n_vit_w": 74,
+   "n_tokens": 496
+  },
+  {
+   "width": 1920,
+   "height": 1080,
+   "n_llm_h": 23,
+   "n_llm_w": 41,
+   "padded_height": 966,
+   "padded_width": 1708,
+   "n_vit_h": 69,
+   "n_vit_w": 122,
+   "n_tokens": 968
+  },
+  {
+   "width": 1080,
+   "height": 1920,
+   "n_llm_h": 41,
+   "n_llm_w": 23,
+   "padded_height": 1708,
+   "padded_width": 966,
+   "n_vit_h": 122,
+   "n_vit_w": 69,
+   "n_tokens": 986
+  },
+  {
+   "width": 4000,
+   "height": 3000,
+   "n_llm_h": 27,
+   "n_llm_w": 36,
+   "padded_height": 1134,
+   "padded_width": 1512,
+   "n_vit_h": 81,
+   "n_vit_w": 108,
+   "n_tokens": 1001
+  },
+  {
+   "width": 3000,
+   "height": 100,
+   "n_llm_h": 3,
+   "n_llm_w": 72,
+   "padded_height": 112,
+   "padded_width": 3010,
+   "n_vit_h": 8,
+   "n_vit_w": 215,
+   "n_tokens": 221
+  },
+  {
+   "width": 100,
+   "height": 3000,
+   "n_llm_h": 72,
+   "n_llm_w": 3,
+   "padded_height": 3010,
+   "padded_width": 112,
+   "n_vit_h": 215,
+   "n_vit_w": 8,
+   "n_tokens": 290
+  },
+  {
+   "width": 5000,
+   "height": 40,
+   "n_llm_h": 2,
+   "n_llm_w": 145,
+   "padded_height": 56,
+   "padded_width": 6090,
+   "n_vit_h": 4,
+   "n_vit_w": 435,
+   "n_tokens": 294
+  },
+  {
+   "width": 40,
+   "height": 5000,
+   "n_llm_h": 145,
+   "n_llm_w": 2,
+   "padded_height": 6090,
+   "padded_width": 56,
+   "n_vit_h": 435,
+   "n_vit_w": 4,
+   "n_tokens": 437
+  },
+  {
+   "width": 13,
+   "height": 2000,
+   "n_llm_h": 161,
+   "n_llm_w": 2,
+   "padded_height": 6748,
+   "padded_width": 56,
+   "n_vit_h": 482,
+   "n_vit_w": 4,
+   "n_tokens": 485
+  },
+  {
+   "width": 2000,
+   "height": 13,
+   "n_llm_h": 2,
+   "n_llm_w": 161,
+   "padded_height": 56,
+   "padded_width": 6748,
+   "n_vit_h": 4,
+   "n_vit_w": 482,
+   "n_tokens": 326
+  },
+  {
+   "width": 299,
+   "height": 301,
+   "n_llm_h": 13,
+   "n_llm_w": 13,
+   "padded_height": 546,
+   "padded_width": 546,
+   "n_vit_h": 39,
+   "n_vit_w": 39,
+   "n_tokens": 184
+  },
+  {
+   "width": 542,
+   "height": 543,
+   "n_llm_h": 13,
+   "n_llm_w": 13,
+   "padded_height": 546,
+   "padded_width": 546,
+   "n_vit_h": 39,
+   "n_vit_w": 39,
+   "n_tokens": 184
+  },
+  {
+   "width": 720,
+   "height": 1280,
+   "n_llm_h": 31,
+   "n_llm_w": 18,
+   "padded_height": 1288,
+   "padded_width": 728,
+   "n_vit_h": 92,
+   "n_vit_w": 52,
+   "n_tokens": 591
+  },
+  {
+   "width": 4096,
+   "height": 4096,
+   "n_llm_h": 31,
+   "n_llm_w": 31,
+   "padded_height": 1302,
+   "padded_width": 1302,
+   "n_vit_h": 93,
+   "n_vit_w": 93,
+   "n_tokens": 994
+  }
+ ]
+}

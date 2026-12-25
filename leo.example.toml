@@ -1,0 +1,113 @@
+# Leo's config: copy to ~/.config/leo/leo.toml (or $XDG_CONFIG_HOME/leo/leo.toml) and replace the host names,
+# addresses and SSH aliases with your own. `leoctl sync` copies it to the other host.
+
+# JACCL RDMA devices, ordered by preference (smaller collectives use the first).
+rdma_dev = "rdma_en4,rdma_en3"
+# The [[hosts]] name of the host that admits leases and coordinates the hold (required): the lock commands
+# (`leoctl acquire`, `status`, ...), `leoctl hold` and the cooperative `leoctl serve` run there only. It is the
+# host whose `addr` an interface of this Mac owns.
+lock_host = "host-b"
+# Model metadata dir (config.json, tokenizer files, provenance.json, engram -> ../engram-1214), written by
+# `leo-shmd hf-meta` from the HF snapshot below. Its basename names the resident segment `leoctl hold` holds
+# (converted from the snapshot by default; `leoctl hold --model-dir D` holds a pre-sliced dir's files instead).
+# Each checkpoint revision gets its own metadata dir, Engram dir and config file (docs/ops.md, "Switching the
+# checkpoint revision").
+model_dir = "~/models/flash-1214"
+# The HF snapshot the weights are converted from (on rank 0's host only), pinned to its commit. When model_dir is
+# this pinned 1214 checkpoint, `leoctl serve` also loads rank 0's vision encoder from it (image input on by default;
+# `leoctl serve -- --no-vision` for text only); rank 1 never reads it. Like `leoctl hold`, rank 0 takes `~/`, an
+# absolute path under the lock host's home or a path relative to leoctl's directory, re-rooted under its own home;
+# prefer `~/`.
+hf_snapshot = "~/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-V4.1-Flash-1214/snapshots/8108c1f477ea07125394e8be834696f6f9b13cfe"
+# This revision's Engram tables (hard links of the snapshot's Engram files, read from SSD at run time), on both
+# hosts. The ranks read them through the metadata dir's `engram` link, which must point here.
+engram_dir = "~/models/engram-1214"
+
+# Rank 0 host.
+[[hosts]]
+# Host name (used in messages and as lock_host).
+name = "host-a"
+# Tensor-parallel rank.
+rank = 0
+# en4 address.
+addr = "10.0.0.1"
+# SSH alias.
+ssh = "host-a"
+
+# Rank 1 host.
+[[hosts]]
+# Host name (used in messages and as lock_host).
+name = "host-b"
+# Tensor-parallel rank.
+rank = 1
+# en4 address.
+addr = "10.0.0.2"
+# SSH alias.
+ssh = "host-b"
+
+[ports]
+# HTTP server port (rank 0, 127.0.0.1).
+http = 18080
+# Rank control port (rank 0 listens on its en4 address).
+control = 18081
+# JACCL coordinator port.
+jaccl = 18082
+# `leoctl hold`'s streamed fill: the sender in rank 0's host's holder listens on its en4 address only.
+fill = 18083
+
+# Weight holds (docs/ops.md, "Resident weights").
+[hold]
+# Seconds a weight hold started by the cooperative `leoctl serve` lasts (required by it; no default). When it ends
+# under a running service, the service starts the next one itself and answers 503 until that is filled and
+# serving: set it long. `leoctl hold --ttl S` sets its own.
+serve_ttl_s = 43200
+
+# Serving (rank 0's engine; optional, every key has its documented default).
+[serve]
+# Concurrent ordinary places (memory may admit fewer). At least 1; default 4.
+# All admission, priority and batching rules: docs/design.md section 4, "Several requests in flight".
+max_sequences = 4
+# Extra places for requests with negative priority. At least 0; default 1. Zero adds no places; the lane still runs.
+priority_slots = 1
+# HTTP cap on alternatives per token (chat top_logprobs, text completions logprobs). Range 1..=256; default 20.
+max_top_logprobs = 20
+# Minimum DSpark-eligible streams in one lane before grouping. At least 2; default 2.
+dspark_batch_from = 2
+# Minimum eligible tails in a batched prefill. At least 2; default 2.
+prefill_batch_from = 2
+# Maximum total rows per batched prefill. Range 1..=4096; default 4096.
+prefill_batch_rows = 4096
+
+# The server's memory (optional).
+[memory]
+# GB (1e9 bytes) the server keeps available on each Mac: it refuses or delays requests that could leave less. A whole
+# number, range 8..=64; default 16. Both hosts need the same value. Loading the weights and the GPU tests keep a fixed
+# 24 GB of their own (docs/ops.md section 8).
+floor_gb = 16
+# Seconds a request that does not fit in memory waits for it before it is refused with 413, while the server frees its
+# own caches. The client has no HTTP status meanwhile. A whole number, range 0..=600; default 60; 0 refuses at once. Only
+# rank 0 uses it (docs/ops.md section 8, "When memory is short").
+wait_s = 60
+
+# Traces and metric rows (leo-obs; docs/ops.md, "Observability"). Remove a key to turn that part off. Both
+# endpoints are the lock host's loopback; leoctl forwards them to the other host (ssh -R) for rank 0.
+[observability]
+# OTLP/HTTP traces endpoint (Jaeger).
+otlp_endpoint = "http://127.0.0.1:14318/v1/traces"
+# The share of request traces kept (0..1).
+trace_sampling = 1.0
+# ClickHouse HTTP; the password comes from $LEO_CLICKHOUSE_PASSWORD or ~/.config/leo/clickhouse-password (0600).
+clickhouse_url = "http://127.0.0.1:8123"
+# The database ops/clickhouse/leo.sql creates.
+clickhouse_database = "leo"
+clickhouse_user = "default"
+# Seconds between two `resources` samples per rank.
+resources_interval_s = 10
+
+# Quiet hours (optional; docs/ops.md): Leo paces its GPU work to a power target so the fans stay quiet. Neither
+# key has a default; set your own. `hours` is the lock host's local time ("HH:MM-HH:MM", may wrap midnight); `watts`
+# is the target in GPU watts per Mac. The schedule needs both; `leoctl quiet on|off|auto|status` overrides or shows
+# it.
+# [quiet]
+# hours = "HH:MM-HH:MM"
+# watts = N

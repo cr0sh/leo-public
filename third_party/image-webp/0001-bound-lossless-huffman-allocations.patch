@@ -1,0 +1,319 @@
+--- a/src/decoder.rs
++++ b/src/decoder.rs
+@@ -312,6 +312,7 @@
+ pub struct WebPDecoder<R> {
+     r: R,
+     memory_limit: usize,
++    lossless_huffman_limit: usize,
+ 
+     width: u32,
+     height: u32,
+@@ -352,6 +353,7 @@
+             chunks: HashMap::new(),
+             animation: Default::default(),
+             memory_limit: usize::MAX,
++            lossless_huffman_limit: usize::MAX,
+             is_lossy: false,
+             has_alpha: false,
+             loop_count: LoopCount::Times(NonZeroU16::new(1).unwrap()),
+@@ -555,6 +557,12 @@
+         self.memory_limit = limit;
+     }
+ 
++    /// Caps heap bytes used for Huffman groups and tables at any one time during VP8L decoding,
++    /// including the lossless decoder used by compressed ALPH. This is not a total decode limit.
++    pub fn set_lossless_huffman_limit(&mut self, limit: usize) {
++        self.lossless_huffman_limit = limit;
++    }
++
+     /// Get the background color specified in the image file if the image is extended and animated webp.
+     pub fn background_color_hint(&self) -> Option<[u8; 4]> {
+         if let ImageKind::Extended(info) = &self.kind {
+@@ -679,7 +687,10 @@
+             self.animation = saved;
+             result?;
+         } else if let Some(range) = self.chunks.get(&WebPRiffChunk::VP8L) {
+-            let mut decoder = LosslessDecoder::new(range_reader(&mut self.r, range.clone())?);
++            let mut decoder = LosslessDecoder::new(
++                range_reader(&mut self.r, range.clone())?,
++                self.lossless_huffman_limit,
++            );
+ 
+             if self.has_alpha {
+                 decoder.decode_frame(self.width, self.height, false, buf)?;
+@@ -713,6 +724,7 @@
+                     &mut range_reader(&mut self.r, range)?,
+                     self.width as u16,
+                     self.height as u16,
++                    self.lossless_huffman_limit,
+                 )?;
+ 
+                 for y in 0..frame.height {
+@@ -806,7 +818,7 @@
+             }
+             WebPRiffChunk::VP8L => {
+                 let reader = (&mut self.r).take(chunk_size);
+-                let mut lossless_decoder = LosslessDecoder::new(reader);
++                let mut lossless_decoder = LosslessDecoder::new(reader, self.lossless_huffman_limit);
+                 let mut rgba_frame = vec![0; frame_width as usize * frame_height as usize * 4];
+                 lossless_decoder.decode_frame(frame_width, frame_height, false, &mut rgba_frame)?;
+                 (rgba_frame, true)
+@@ -820,7 +832,12 @@
+                 let next_chunk_start = self.r.stream_position()? + chunk_size_rounded;
+                 let mut reader = (&mut self.r).take(chunk_size);
+                 let alpha_chunk =
+-                    read_alpha_chunk(&mut reader, frame_width as u16, frame_height as u16)?;
++                    read_alpha_chunk(
++                        &mut reader,
++                        frame_width as u16,
++                        frame_height as u16,
++                        self.lossless_huffman_limit,
++                    )?;
+ 
+                 // read opaque
+                 self.r.seek(io::SeekFrom::Start(next_chunk_start))?;
+--- a/src/extended.rs
++++ b/src/extended.rs
+@@ -254,6 +254,7 @@
+     reader: &mut R,
+     width: u16,
+     height: u16,
++    lossless_huffman_limit: usize,
+ ) -> Result<AlphaChunk, DecodingError> {
+     let info_byte = reader.read_u8()?;
+ 
+@@ -282,7 +283,7 @@
+     };
+ 
+     let data = if lossless_compression {
+-        let mut decoder = LosslessDecoder::new(reader);
++        let mut decoder = LosslessDecoder::new(reader, lossless_huffman_limit);
+ 
+         let mut data = vec![0; usize::from(width) * usize::from(height) * 4];
+         decoder.decode_frame(u32::from(width), u32::from(height), true, &mut data)?;
+--- a/src/lossless/decoder/huffman.rs
++++ b/src/lossless/decoder/huffman.rs
+@@ -6,6 +6,22 @@
+ const MAX_ALLOWED_CODE_LENGTH: usize = 15;
+ const MAX_TABLE_BITS: u8 = 10;
+ 
++const MAX_SECONDARY_ENTRIES: usize = 1 << 12;
++
++/// The remaining bytes in one image stream's Huffman table budget.
++#[derive(Clone, Copy)]
++pub(crate) struct HuffmanBudget(pub(crate) usize);
++
++impl HuffmanBudget {
++    pub(crate) fn charge<T>(&mut self, len: usize) -> Result<(), DecodingError> {
++        self.0 = len
++            .checked_mul(std::mem::size_of::<T>())
++            .and_then(|bytes| self.0.checked_sub(bytes))
++            .ok_or(DecodingError::MemoryLimitExceeded)?;
++        Ok(())
++    }
++}
++
+ #[derive(Clone, Debug)]
+ enum HuffmanTreeInner {
+     Single(u16),
+@@ -43,7 +59,10 @@
+ 
+     /// Builds a tree implicitly, just from code lengths
+     #[allow(clippy::needless_range_loop)]
+-    pub(crate) fn build_implicit(code_lengths: Vec<u16>) -> Result<Self, DecodingError> {
++    pub(crate) fn build_implicit(
++        code_lengths: Vec<u16>,
++        budget: &mut HuffmanBudget,
++    ) -> Result<Self, DecodingError> {
+         // Count symbols and build histogram
+         let mut num_symbols = 0;
+         let mut histogram = [0; MAX_ALLOWED_CODE_LENGTH + 1];
+@@ -88,6 +107,7 @@
+         let table_bits = (max_length as u16).min(u16::from(MAX_TABLE_BITS));
+         let table_size = (1 << table_bits) as usize;
+         let table_mask = table_size as u16 - 1;
++        budget.charge::<u16>(table_size)?;
+         let mut primary_table = vec![0; table_size];
+ 
+         // Sort the symbols by code length.
+@@ -128,6 +148,10 @@
+         // Populate the secondary decoding table.
+         let mut secondary_table = Vec::new();
+         if max_length > primary_table_bits {
++            // The index in the primary entry is 12 bits. Build in fixed scratch space
++            // and allocate the exact final size, without a Vec's intermediate growth.
++            let mut scratch = [0; MAX_SECONDARY_ENTRIES];
++            let mut secondary_len = 0;
+             let mut subtable_start = 0;
+             let mut subtable_prefix = !0;
+             for length in (primary_table_bits + 1)..=max_length {
+@@ -137,34 +161,41 @@
+                     // subtable.
+                     if codeword & primary_table_mask != subtable_prefix {
+                         subtable_prefix = codeword & primary_table_mask;
+-                        subtable_start = secondary_table.len();
++                        subtable_start = secondary_len;
+                         primary_table[subtable_prefix as usize] =
+                             ((length as u16) << 12) | subtable_start as u16;
+-                        secondary_table.resize(subtable_start + subtable_size, 0);
++                        secondary_len += subtable_size;
++                        if secondary_len > MAX_SECONDARY_ENTRIES {
++                            return Err(DecodingError::HuffmanError);
++                        }
+                     }
+ 
+                     // Lookup the symbol.
+                     let symbol = sorted_symbols[i];
+                     i += 1;
+ 
+-                    // Insert the symbol into the secondary table and advance to the next codeword.
+-                    secondary_table[subtable_start + (codeword >> primary_table_bits) as usize] =
+-                        (symbol << 4) | (length as u16);
++                    *scratch[..secondary_len]
++                        .get_mut(subtable_start + (codeword >> primary_table_bits) as usize)
++                        .ok_or(DecodingError::HuffmanError)? = (symbol << 4) | (length as u16);
+                     codeword = Self::next_codeword(codeword, 1 << length);
+                 }
+ 
+                 // If there are more codes with the same subtable prefix, extend the subtable.
+                 if length < max_length && codeword & primary_table_mask == subtable_prefix {
+-                    secondary_table.extend_from_within(subtable_start..);
++                    let next_len = secondary_len + (secondary_len - subtable_start);
++                    if next_len > MAX_SECONDARY_ENTRIES {
++                        return Err(DecodingError::HuffmanError);
++                    }
++                    scratch.copy_within(subtable_start..secondary_len, secondary_len);
++                    secondary_len = next_len;
+                     primary_table[subtable_prefix as usize] =
+                         (((length + 1) as u16) << 12) | subtable_start as u16;
+                 }
+             }
++            budget.charge::<u16>(secondary_len)?;
++            secondary_table = scratch[..secondary_len].to_vec();
+         }
+ 
+-        // Ensure indexes into the secondary table fit in 12 bits.
+-        assert!(secondary_table.len() <= 4096);
+-
+         Ok(Self(HuffmanTreeInner::Tree {
+             table_mask,
+             primary_table,
+@@ -176,12 +207,17 @@
+         Self(HuffmanTreeInner::Single(symbol))
+     }
+ 
+-    pub(crate) fn build_two_node(zero: u16, one: u16) -> Self {
+-        Self(HuffmanTreeInner::Tree {
++    pub(crate) fn build_two_node(
++        zero: u16,
++        one: u16,
++        budget: &mut HuffmanBudget,
++    ) -> Result<Self, DecodingError> {
++        budget.charge::<u16>(2)?;
++        Ok(Self(HuffmanTreeInner::Tree {
+             primary_table: vec![(1 << 12) | zero, (1 << 12) | one],
+             table_mask: 0x1,
+             secondary_table: Vec::new(),
+-        })
++        }))
+     }
+ 
+     pub(crate) const fn is_single_node(&self) -> bool {
+--- a/src/lossless/decoder/mod.rs
++++ b/src/lossless/decoder/mod.rs
+@@ -10,7 +10,7 @@
+ 
+ use super::{CODE_LENGTH_CODES, CODE_LENGTH_CODE_ORDER, DISTANCE_MAP};
+ use crate::decoder::DecodingError;
+-use huffman::HuffmanTree;
++use huffman::{HuffmanBudget, HuffmanTree};
+ use reverse_transform::{
+     apply_color_indexing_transform, apply_color_transform, apply_predictor_transform,
+     apply_subtract_green_transform, TransformType,
+@@ -43,17 +43,19 @@
+     bit_reader: BitReader<R>,
+     transforms: [Option<TransformType>; NUM_TRANSFORM_TYPES],
+     transform_order: Vec<u8>,
++    huffman_limit: usize,
+     width: u16,
+     height: u16,
+ }
+ 
+ impl<R: BufRead> LosslessDecoder<R> {
+     /// Create a new decoder
+-    pub(crate) const fn new(r: R) -> Self {
++    pub(crate) const fn new(r: R, huffman_limit: usize) -> Self {
+         Self {
+             bit_reader: BitReader::new(r),
+             transforms: [None, None, None, None],
+             transform_order: Vec::new(),
++            huffman_limit,
+             width: 0,
+             height: 0,
+         }
+@@ -304,7 +306,10 @@
+                 .collect::<Vec<u16>>();
+         }
+ 
+-        let mut hufftree_groups = Vec::new();
++        // The entropy sub-image, if present, has already returned and dropped its tables.
++        let mut budget = HuffmanBudget(self.huffman_limit);
++        budget.charge::<HuffmanCodeGroup>(num_huff_groups as usize)?;
++        let mut hufftree_groups = Vec::with_capacity(num_huff_groups as usize);
+ 
+         for _i in 0..num_huff_groups {
+             let mut group: HuffmanCodeGroup = Default::default();
+@@ -316,7 +321,7 @@
+                     }
+                 }
+ 
+-                let tree = self.read_huffman_code(alphabet_size)?;
++                let tree = self.read_huffman_code(alphabet_size, &mut budget)?;
+                 group[j] = tree;
+             }
+             hufftree_groups.push(group);
+@@ -342,7 +347,11 @@
+     }
+ 
+     /// Decodes and returns a single huffman tree
+-    fn read_huffman_code(&mut self, alphabet_size: u16) -> Result<HuffmanTree, DecodingError> {
++    fn read_huffman_code(
++        &mut self,
++        alphabet_size: u16,
++        budget: &mut HuffmanBudget,
++    ) -> Result<HuffmanTree, DecodingError> {
+         let simple = self.bit_reader.read_bits::<u8>(1)? == 1;
+ 
+         if simple {
+@@ -362,7 +371,7 @@
+                 if one_symbol >= alphabet_size {
+                     return Err(DecodingError::BitStreamError);
+                 }
+-                Ok(HuffmanTree::build_two_node(zero_symbol, one_symbol))
++                HuffmanTree::build_two_node(zero_symbol, one_symbol, budget)
+             }
+         } else {
+             let mut code_length_code_lengths = vec![0; CODE_LENGTH_CODES];
+@@ -374,9 +383,9 @@
+             }
+ 
+             let new_code_lengths =
+-                self.read_huffman_code_lengths(code_length_code_lengths, alphabet_size)?;
++                self.read_huffman_code_lengths(code_length_code_lengths, alphabet_size, *budget)?;
+ 
+-            HuffmanTree::build_implicit(new_code_lengths)
++            HuffmanTree::build_implicit(new_code_lengths, budget)
+         }
+     }
+ 
+@@ -385,8 +394,9 @@
+         &mut self,
+         code_length_code_lengths: Vec<u16>,
+         num_symbols: u16,
++        mut scratch_budget: HuffmanBudget,
+     ) -> Result<Vec<u16>, DecodingError> {
+-        let table = HuffmanTree::build_implicit(code_length_code_lengths)?;
++        let table = HuffmanTree::build_implicit(code_length_code_lengths, &mut scratch_budget)?;
+ 
+         let mut max_symbol = if self.bit_reader.read_bits::<u8>(1)? == 1 {
+             let length_nbits = 2 + 2 * self.bit_reader.read_bits::<u8>(3)?;

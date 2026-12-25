@@ -1,0 +1,49 @@
+--- a/mlx/backend/metal/device.cpp
++++ b/mlx/backend/metal/device.cpp
+@@ -4,6 +4,8 @@
+ #include <functional>
+ #include <sstream>
+ 
++#include <dispatch/dispatch.h>
++
+ #include <fmt/format.h>
+ 
+ #include <TargetConditionals.h>
+@@ -42,6 +44,10 @@
+ 
+ } // namespace std
+ 
++// leo: mlx.metallib embedded in the executable by leo-mlx-sys (cpp/metallib.S).
++extern "C" const unsigned char leo_mlx_metallib[];
++extern "C" const unsigned char leo_mlx_metallib_end[];
++
+ namespace mlx::core::metal {
+ 
+ namespace {
+@@ -228,6 +234,26 @@
+               "Can not load metallib from specified location \"{}\": {}.",
+               get_metallib_path(),
+               error->localizedDescription()->utf8String()));
++    }
++    return lib;
++  }
++
++  // leo: load the embedded mlx.metallib from memory, without a copy; never search for a file.
++  {
++    auto data = dispatch_data_create(
++        leo_mlx_metallib,
++        static_cast<size_t>(leo_mlx_metallib_end - leo_mlx_metallib),
++        nullptr,
++        ^{
++        });
++    NS::Error* error = nullptr;
++    auto lib = device->newLibrary(data, &error);
++    dispatch_release(data);
++    if (!lib) {
++      throw std::runtime_error(
++          fmt::format(
++              "Can not load the embedded mlx.metallib: {}.",
++              error ? error->localizedDescription()->utf8String() : ""));
+     }
+     return lib;
+   }

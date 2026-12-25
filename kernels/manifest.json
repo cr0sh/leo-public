@@ -1,0 +1,6660 @@
+{
+ "kernels": {
+  "deepseek_v41_index_select": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "deepseek_v41_index_select",
+   "sha256": "ccff6599f5d2ba3fe179e98f099c1b18246473db56342915c932e4fb07b668da",
+   "defined_at": "omlx:patches/deepseek_v41/kernels.py:1150",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/deepseek_v41_index_select.metal",
+   "header": "omlx/headers/score_key.h",
+   "input_names": ["scores", "cand", "meta"],
+   "output_names": ["ids"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/kernels.py:1166 < ref:fold/indexer.py:167 < ref:__init__.py:380", "omlx:patches/deepseek_v41/kernels.py:1166 < ref:fold/indexer.py:173 < ref:__init__.py:380"]
+  },
+  "deepseek_v41_packed_index_mma": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "deepseek_v41_packed_index_mma",
+   "sha256": "88403d362b54c5f6c7c27a4b80a7e56224613c4e78d694c01dd62f34153e27ed",
+   "defined_at": "omlx:patches/deepseek_v41/kernels.py:363",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/deepseek_v41_packed_index_mma.metal",
+   "header": "omlx/headers/fp4_fp8_decode.h",
+   "input_names": ["q", "keys", "weights", "candidates", "meta"],
+   "output_names": ["scores"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/kernels.py:517 < ref:fold/indexer.py:167 < ref:__init__.py:380", "omlx:patches/deepseek_v41/kernels.py:517 < ref:fold/indexer.py:172 < ref:__init__.py:380"]
+  },
+  "deepseek_v41_sorted_topk_merge": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "deepseek_v41_sorted_topk_merge",
+   "sha256": "c8a5d32b11e7c0100c85b0b46389b0df589160cf65f924b78ad20205159f6404",
+   "defined_at": "omlx:patches/deepseek_v41/kernels.py:759",
+   "parts": ["decode_long"],
+   "source": "omlx/deepseek_v41_sorted_topk_merge.metal",
+   "header": "omlx/headers/fp4_fp8_decode.h",
+   "input_names": ["a_scores", "a_ids", "b_scores", "b_ids", "meta"],
+   "output_names": ["selected_scores", "selected_ids"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/kernels.py:783 < ref:fold/indexer.py:167 < ref:__init__.py:380"]
+  },
+  "deepseek_v41_tile_topk": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "deepseek_v41_tile_topk",
+   "sha256": "89cb7f42be32f4f5eead71473c9042c61e12a096dfdf45968cdebf8a04068d41",
+   "defined_at": "omlx:patches/deepseek_v41/kernels.py:687",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/deepseek_v41_tile_topk.metal",
+   "header": "omlx/headers/fp4_fp8_decode.h",
+   "input_names": ["scores", "ids", "meta"],
+   "output_names": ["selected_scores", "selected_ids"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/kernels.py:840 < ref:fold/indexer.py:167 < ref:__init__.py:380"]
+  },
+  "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t": {
+   "kind": "window_kernel",
+   "origin": "leo",
+   "name": "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t",
+   "sha256": "1606d687155d5e0bd42574b5806e772b0d279000525aeef874d9639d2ba55240",
+   "defined_at": "ref:fused.py:180",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t.metal",
+   "role": "consume",
+   "edit_of": "v41_decode_hc_post",
+   "input_names": ["sub", "res", "post", "comb"],
+   "output_names": ["out"],
+   "generated_with": {
+    "template": [
+     ["HC", 4],
+     ["DIM", 5120]
+    ]
+   },
+   "called_from": ["ref:fused.py:180 < ref:__init__.py:354 < omlx:patches/deepseek_v41/decode_fused.py:919"]
+  },
+  "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t": {
+   "kind": "window_kernel",
+   "origin": "leo",
+   "name": "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t",
+   "sha256": "a67a3c31d7d487457c3ada6a793e2e7a09e90186e2d638e116cccf275c57f1cf",
+   "defined_at": "ref:fused.py:216",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t.metal",
+   "role": "consume",
+   "edit_of": "v41_decode_mix_partial_b",
+   "input_names": ["res_all", "fn", "sub_all", "post_all", "comb_all", "pre_in_all"],
+   "output_names": ["partial_all", "hout_all", "xpre_all"],
+   "generated_with": {
+    "template": [
+     ["HC", 4],
+     ["DIM", 5120],
+     ["MIX", 24],
+     ["NPART", 80],
+     ["POST", true]
+    ]
+   },
+   "called_from": ["ref:fused.py:216 < ref:__init__.py:354 < omlx:patches/deepseek_v41/decode_fused.py:919"]
+  },
+  "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t": {
+   "kind": "window_kernel",
+   "origin": "leo",
+   "name": "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t",
+   "sha256": "b43eef816814c78794556d4d82a888c95a2a789437fafd9320cf42965e7bc3d8",
+   "defined_at": "ref:fused.py:196",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t.metal",
+   "role": "produce",
+   "edit_of": "v41_decode_gemv_fp8_m8g32_m8g32",
+   "input_names": ["x", "wa", "sa", "ba", "wb", "sb", "bb"],
+   "output_names": ["ya", "yb"],
+   "generated_with": {
+    "template": [
+     ["NA", 5120],
+     ["NB", 0],
+     ["K", 4096]
+    ]
+   },
+   "called_from": ["ref:fused.py:196 < ref:__init__.py:354 < omlx:patches/deepseek_v41/decode_fused.py:919"]
+  },
+  "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t": {
+   "kind": "window_kernel",
+   "origin": "leo",
+   "name": "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t",
+   "sha256": "d199e353d7d6b7a7e31278fcee6b83cce6876a7b39d93304f316ebb90a3d3b75",
+   "defined_at": "ref:fused.py:166",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t.metal",
+   "role": "produce",
+   "edit_of": "v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32",
+   "input_names": ["hq", "idx", "w2", "s2p", "b2p", "sw2", "ss2", "sb2"],
+   "output_names": ["out"],
+   "generated_with": {
+    "template": [
+     ["TOPK", 6],
+     ["DIM", 5120],
+     ["INTER", 1152]
+    ]
+   },
+   "called_from": ["ref:fused.py:166 < ref:__init__.py:354 < omlx:patches/deepseek_v41/decode_fused.py:919"]
+  },
+  "leo_fold_attn_in_m8g32_m8g32": {
+   "kind": "metal_kernel",
+   "origin": "leo",
+   "name": "leo_fold_attn_in_m8g32_m8g32",
+   "sha256": "77d527164883f48c48f393e2dacb4b63d351ca80ee99c99a366b2912cbb11b0a",
+   "defined_at": "ref:fold/mixfold.py:191",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fold_attn_in_m8g32_m8g32.metal",
+   "header": "fused/fold_attn_in_m8g32_m8g32.h",
+   "input_names": ["partial", "y", "norm_w", "scale", "base", "eps", "hc_eps", "wa", "sa", "ba", "wb", "sb", "bb"],
+   "output_names": ["mix_out", "ya", "yb", "xn"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/mixfold.py:253 < ref:fused.py:266 < ref:__init__.py:354"]
+  },
+  "leo_fold_attn_pv_merge": {
+   "kind": "metal_kernel",
+   "origin": "leo",
+   "name": "leo_fold_attn_pv_merge",
+   "sha256": "4c13500ecbdac95750aa3d7452e5b4356c8c7ffce74faefb4c96c11aab4bd229",
+   "defined_at": "ref:fold/attention.py:119",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fold_attn_pv_merge.metal",
+   "header": "fused/fold_attn_pv_merge.h",
+   "input_names": ["window", "pooled", "wi", "ci", "meta", "S", "BMAX", "sink", "cosv", "sinv"],
+   "output_names": ["oq"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/attention.py:144 < ref:__init__.py:396 < omlx:patches/deepseek_v41/decode_fused.py:461"]
+  },
+  "leo_fold_ffn_gate": {
+   "kind": "metal_kernel",
+   "origin": "leo",
+   "name": "leo_fold_ffn_gate",
+   "sha256": "f666698f345cf513e567756b0ac171cf42637b4361945400e4ef673bd4b2b657",
+   "defined_at": "ref:fold/mixfold.py:183",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fold_ffn_gate.metal",
+   "header": "fused/headers/decode_helpers.h",
+   "input_names": ["partial", "y", "norm_w", "scale", "base", "eps", "hc_eps", "w", "temp"],
+   "output_names": ["mix_out", "scores", "xq"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/mixfold.py:232 < ref:fused.py:270 < ref:__init__.py:354"]
+  },
+  "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32": {
+   "kind": "metal_kernel",
+   "origin": "leo",
+   "name": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32",
+   "sha256": "e17f0aae2a89ca8d16f8ad4824dba096f6667d547b05cf18b844267c6922ea08",
+   "defined_at": "ref:fold/moe.py:57",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.metal",
+   "header": "fused/fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.h",
+   "input_names": ["scores", "bias", "route_scale", "limit", "xq", "w1", "s1p", "b1p", "w3", "s3p", "b3p", "sw1", "ss1", "sb1", "sw3", "ss3", "sb3"],
+   "output_names": ["hq", "out_idx", "out_w"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/moe.py:73 < ref:fused.py:143 < ref:__init__.py:354"]
+  },
+  "leo_fp4_act": {
+   "kind": "metal_kernel",
+   "origin": "leo",
+   "name": "leo_fp4_act",
+   "sha256": "7b17a5ee1bef98114ce3c692aa9d278a9e3d0eb87a406995ddba35e581170d71",
+   "defined_at": "ref:fold/indexer.py:70",
+   "parts": ["decode", "decode_long"],
+   "source": "fused/fp4_act.metal",
+   "input_names": ["x"],
+   "output_names": ["out"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/indexer.py:75 < ref:__init__.py:380 < omlx:patches/deepseek_v41/decode_fused.py:236"]
+  },
+  "v41_bf16_head_fp32_output": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_bf16_head_fp32_output",
+   "sha256": "6b043c8e7556c46f6739d2925bb6aaa96ca9b89b5d3bce51973d583ef14d770e",
+   "defined_at": "omlx:patches/deepseek_v41/head.py:37",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_bf16_head_fp32_output.metal",
+   "input_names": ["x", "w"],
+   "output_names": ["y"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/head.py:59 < ref:head.py:73 < ref:__init__.py:317"]
+  },
+  "v41_decode_attn_mid": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_attn_mid",
+   "sha256": "260ea815c0cf95b090bea7e466ad74f432bb0014d0eab98d593deb5db31a26e6",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_attn_mid.metal",
+   "header": "omlx/headers/decode_kv.h",
+   "input_names": ["qa", "kv", "qnw", "kvnw", "cosv", "sinv", "eps"],
+   "output_names": ["qr", "qrq", "packed"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/decode_fused.py:154 < ref:fused.py:246 < ref:__init__.py:354"]
+  },
+  "v41_decode_attn_scores": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_attn_scores",
+   "sha256": "85480147da9e49359128c23e0c7a6cf5ca86ead950a3a2fb598426d71ec4589c",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_attn_scores.metal",
+   "header": "omlx/headers/decode_kv.h",
+   "input_names": ["q", "window", "pooled", "wi", "ci", "meta", "scalep"],
+   "output_names": ["S", "BMAX"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/attention.py:140 < ref:__init__.py:396 < omlx:patches/deepseek_v41/decode_fused.py:461"]
+  },
+  "v41_decode_gemv_fp8_m8g32_m8g32": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_gemv_fp8_m8g32_m8g32",
+   "sha256": "759e6b40e722eb76164be56aaccbfd1ec37b74d3290d6b586cff325d052142c6",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_gemv_fp8_m8g32_m8g32.metal",
+   "header": "omlx/headers/decode_ab_fp8.h",
+   "input_names": ["x", "wa", "sa", "ba", "wb", "sb", "bb"],
+   "output_names": ["ya", "yb"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": []
+  },
+  "v41_decode_hc_post": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_hc_post",
+   "sha256": "ed22fca0194cb75a462e7ae5a2d7ec4db7d0b399e560ac32551b95e19f71e41d",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_hc_post.metal",
+   "header": "omlx/headers/decode_helpers.h",
+   "input_names": ["sub", "res", "post", "comb"],
+   "output_names": ["out"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": []
+  },
+  "v41_decode_mix_partial_b": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_mix_partial_b",
+   "sha256": "67dd32018b35d3b7ddf0e3171d088cf0a97a22788b497ee09c5a958a4f17de98",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_mix_partial_b.metal",
+   "header": "omlx/headers/decode_helpers.h",
+   "input_names": ["res_all", "fn", "sub_all", "post_all", "comb_all", "pre_in_all"],
+   "output_names": ["partial_all", "hout_all", "xpre_all"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["ref:fold/mixfold.py:215 < ref:fused.py:264 < ref:__init__.py:354"]
+  },
+  "v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32",
+   "sha256": "1f827b1de0dfbc6b6cd0cf0dfe39ea73809ae5b1cc26257bde0c1f5c700cb6ee",
+   "defined_at": "omlx:patches/deepseek_v41/decode_moe.py:1157",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.metal",
+   "header": "omlx/headers/decode_moe_fp4_fp8.h",
+   "input_names": ["hq", "idx", "w2", "s2p", "b2p", "sw2", "ss2", "sb2"],
+   "output_names": ["out"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": []
+  },
+  "v41_decode_woa": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_woa",
+   "sha256": "cc128c62ba8f8166b26a5d97d38228eba4f3eea201927d67809355f2317c3b84",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_woa.metal",
+   "header": "omlx/headers/decode_helpers.h",
+   "input_names": ["x", "w", "sc"],
+   "output_names": ["yq"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/decode_fused.py:178 < ref:fused.py:249 < ref:__init__.py:354"]
+  },
+  "v41_decode_wqb_rope_m8g32": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_decode_wqb_rope_m8g32",
+   "sha256": "143c55f228f842040564fce86f10078829f5ce32445331580faf9f5f2a31c802",
+   "defined_at": "omlx:patches/deepseek_v41/decode_layer.py:702",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_decode_wqb_rope_m8g32.metal",
+   "header": "omlx/headers/decode_w_fp8.h",
+   "input_names": ["x", "w", "sc", "bi", "cosv", "sinv"],
+   "output_names": ["y"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/decode_fused.py:166 < ref:fused.py:247 < ref:__init__.py:354"]
+  },
+  "v41_fp8_activation": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_fp8_activation",
+   "sha256": "5a7098851ca376589768915bccb80b70cbde05f5e5921e9ae51b46e394258f48",
+   "defined_at": "omlx:patches/deepseek_v41/activation.py:112",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_fp8_activation.metal",
+   "input_names": ["x"],
+   "output_names": ["y"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/activation.py:121 < omlx:patches/deepseek_v41/quantization.py:97 < ref:fold/engram_split.py:101", "omlx:patches/deepseek_v41/activation.py:121 < omlx:patches/deepseek_v41/quantization.py:97 < ref:fold/indexer.py:157"]
+  },
+  "v41_pack_kv_exact": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_pack_kv_exact",
+   "sha256": "32b018ea52e7b678f1fc35259c30dffb8dce28eed546b94a0d96f659507fbad8",
+   "defined_at": "omlx:patches/deepseek_v41/packed_kv.py:86",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_pack_kv_exact.metal",
+   "input_names": ["x"],
+   "output_names": ["y"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/packed_kv.py:95 < omlx:patches/deepseek_v41/quantization.py:169 < ref:fold/indexer.py:151", "omlx:patches/deepseek_v41/packed_kv.py:95 < omlx:patches/deepseek_v41/quantization.py:169 < omlx:patches/deepseek_v41/decode_fused.py:241"]
+  },
+  "v41_rope_activation": {
+   "kind": "metal_kernel",
+   "origin": "omlx",
+   "name": "v41_rope_activation",
+   "sha256": "9ad43831303ddda745b2fb8b0fad3352ed05363b5d9874134c47f1968699e3b4",
+   "defined_at": "omlx:patches/deepseek_v41/activation.py:222",
+   "parts": ["decode", "decode_long"],
+   "source": "omlx/v41_rope_activation.metal",
+   "input_names": ["x", "cosv", "sinv"],
+   "output_names": ["y"],
+   "ensure_row_contiguous": true,
+   "atomic_outputs": false,
+   "compile_options": null,
+   "called_from": ["omlx:patches/deepseek_v41/activation.py:235 < omlx:patches/deepseek_v41/language.py:179 < ref:fold/indexer.py:151", "omlx:patches/deepseek_v41/activation.py:235 < omlx:patches/deepseek_v41/language.py:179 < ref:fold/indexer.py:159", "omlx:patches/deepseek_v41/activation.py:235 < omlx:patches/deepseek_v41/language.py:179 < omlx:patches/deepseek_v41/decode_fused.py:240"]
+  }
+ },
+ "parts": {
+  "decode": {
+   "level": "ref: fused decode block",
+   "rank": 1,
+   "provenance": {
+    "runtime": "ref",
+    "omlx": "v0.8.4 (bc55984ab090682c2ea90876f5e64afe5cfd67a4)",
+    "mlx": "0.32.5",
+    "libmlx_sha256": "0b8158bf29ecac60049f9163dda9537aab10d6fd8aa3d7614c646c3e6f810750",
+    "model": "<reduced model>",
+    "model_config_sha256": "2e2e2cfefbb8b5ef39fe285eed916165becf0976650f94978cee911a6ced9b5a",
+    "jit_prefix_sha256": "ec70ca7b8330eaf43786cdbeba2b816440611341c2ea48cfdef55ae8e4d358b1",
+    "fused_anchor_sha256": {
+     "decode_moe._DOWN": "3939b653acac513da2cc429d9722d0124f2b66e28934c4fbe8f618bfd592c4a2",
+     "decode_layer._HC_POST": "d2e0765a1968ad43fbb30b7d68b0d1bf7423ffab1dfeead5db0742c1c4927c68",
+     "decode_layer._GEMV_FP8": "1969ae15419128bbfa7d196104308fadc197ce7adbe6d754c766340dd38c3b71",
+     "decode_layer._MIX_PARTIAL": "a1c918335becde808b8f510ce738aa9d21e6540eb701cdb1e8edfab7771e5d31",
+     "decode_fused.decode_attention": "ce3046ef57130a2e02e99b019dbad35d7b69253b1a25b3e1c333e4cb0a3a382e",
+     "decode_fused.mix_nb": "136d5a82e0fe9eb5756fb57e6dc6ba6b9cb0c4bd104cfa83f924a3bd6f56339e"
+    }
+   },
+   "kernels": ["deepseek_v41_index_select", "deepseek_v41_packed_index_mma", "deepseek_v41_tile_topk", "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t", "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t", "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t", "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t", "leo_fold_attn_in_m8g32_m8g32", "leo_fold_attn_pv_merge", "leo_fold_ffn_gate", "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32", "leo_fp4_act", "v41_bf16_head_fp32_output", "v41_decode_attn_mid", "v41_decode_attn_scores", "v41_decode_gemv_fp8_m8g32_m8g32", "v41_decode_hc_post", "v41_decode_mix_partial_b", "v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32", "v41_decode_woa", "v41_decode_wqb_rope_m8g32", "v41_fp8_activation", "v41_pack_kv_exact", "v41_rope_activation"],
+   "calls": [
+    {
+     "kernel": "v41_decode_mix_partial_b",
+     "inputs": [
+      {
+       "name": "res_all",
+       "shape": [1, 20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "fn",
+       "shape": [24, 20480],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_fn"
+      },
+      {
+       "name": "sub_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "post_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "comb_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "pre_in_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "partial_all",
+       "shape": [2080],
+       "dtype": "float32"
+      },
+      {
+       "name": "hout_all",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      },
+      {
+       "name": "xpre_all",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [5120, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["POST", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_in_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "v41_decode_mix_partial_b.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "wa",
+       "shape": [1280, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_a.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [1280, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_a.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [512, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wkv.weight"
+      },
+      {
+       "name": "sb",
+       "shape": [512, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wkv.scales"
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "ya",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xn",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      }
+     ],
+     "grid": [58368, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NA", 1280],
+      ["NB", 512],
+      ["K", 5120],
+      ["SINKHORN_TG", 56],
+      ["WRITE_XN", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short1:L0", "short1:L1", "long0:L0", "long0:L1", "long1:L0", "long1:L1"]
+    },
+    {
+     "kernel": "v41_decode_attn_mid",
+     "inputs": [
+      {
+       "name": "qa",
+       "shape": [1280],
+       "dtype": "bfloat16",
+       "src": "leo_fold_attn_in_m8g32_m8g32.ya"
+      },
+      {
+       "name": "kv",
+       "shape": [512],
+       "dtype": "bfloat16",
+       "src": "leo_fold_attn_in_m8g32_m8g32.yb"
+      },
+      {
+       "name": "qnw",
+       "shape": [1280],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn.q_norm.weight"
+      },
+      {
+       "name": "kvnw",
+       "shape": [512],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn.kv_norm.weight"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "qr",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "qrq",
+       "shape": [1280],
+       "dtype": "float32"
+      },
+      {
+       "name": "packed",
+       "shape": [528],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["QR", 1280],
+      ["HD", 512],
+      ["RD", 64]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "v41_decode_wqb_rope_m8g32",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1280],
+       "dtype": "float32",
+       "src": "v41_decode_attn_mid.qrq"
+      },
+      {
+       "name": "w",
+       "shape": [16384, 320],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_b.weight"
+      },
+      {
+       "name": "sc",
+       "shape": [16384, 40],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_b.scales"
+      },
+      {
+       "name": "bi",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [131072, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["N", 16384],
+      ["K", 1280],
+      ["HD", 512],
+      ["RD", 64]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 7, 0, 2]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 2, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 7, 0, 2]
+      },
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1"]
+    },
+    {
+     "kernel": "v41_decode_woa",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [16384],
+       "dtype": "float32",
+       "src": "leo_fold_attn_pv_merge.oq"
+      },
+      {
+       "name": "w",
+       "shape": [4096, 1024],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wo_a(mxfp8).weight"
+      },
+      {
+       "name": "sc",
+       "shape": [4096, 128],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wo_a(mxfp8).scales"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "yq",
+       "shape": [4096],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [32768, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["R", 1024],
+      ["K", 4096]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_woa.yq"
+      },
+      {
+       "name": "wa",
+       "shape": [5120, 1024],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wo_b.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [5120, 128],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wo_b.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "sb",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ya",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      }
+     ],
+     "grid": [40960, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "count_per_tg": 2,
+     "messages": 1,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t",
+     "inputs": [
+      {
+       "name": "res_all",
+       "shape": [1, 20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "fn",
+       "shape": [24, 20480],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_fn"
+      },
+      {
+       "name": "sub_all",
+       "shape": [1, 5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "post_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      },
+      {
+       "name": "comb_all",
+       "shape": [1, 16],
+       "dtype": "float32"
+      },
+      {
+       "name": "pre_in_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "partial_all",
+       "shape": [2080],
+       "dtype": "float32"
+      },
+      {
+       "name": "hout_all",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xpre_all",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [5120, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fold_ffn_gate",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.ffn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "w",
+       "shape": [16, 5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.ffn.gate.weight"
+      },
+      {
+       "name": "temp",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [1.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "scores",
+       "shape": [16],
+       "dtype": "float32"
+      },
+      {
+       "name": "xq",
+       "shape": [5120],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [3072, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NE", 16],
+      ["KS", 4],
+      ["SINKHORN_TG", 2]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [16],
+       "dtype": "float32",
+       "src": "leo_fold_ffn_gate.scores"
+      },
+      {
+       "name": "bias",
+       "shape": [16],
+       "dtype": "float32",
+       "src": "layers.{L}.ffn.gate.bias"
+      },
+      {
+       "name": "route_scale",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [1.5]
+      },
+      {
+       "name": "limit",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [10.0]
+      },
+      {
+       "name": "xq",
+       "shape": [5120],
+       "dtype": "float32",
+       "src": "leo_fold_ffn_gate.xq"
+      },
+      {
+       "name": "w1",
+       "shape": [16, 1152, 640],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w1.weight"
+      },
+      {
+       "name": "s1p",
+       "shape": [16, 1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w1.scales"
+      },
+      {
+       "name": "b1p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "w3",
+       "shape": [16, 1152, 640],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w3.weight"
+      },
+      {
+       "name": "s3p",
+       "shape": [16, 1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w3.scales"
+      },
+      {
+       "name": "b3p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw1",
+       "shape": [1152, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w1.weight"
+      },
+      {
+       "name": "ss1",
+       "shape": [1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w1.scales"
+      },
+      {
+       "name": "sb1",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw3",
+       "shape": [1152, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w3.weight"
+      },
+      {
+       "name": "ss3",
+       "shape": [1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w3.scales"
+      },
+      {
+       "name": "sb3",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "hq",
+       "shape": [8064],
+       "dtype": "float32"
+      },
+      {
+       "name": "out_idx",
+       "shape": [6],
+       "dtype": "int32"
+      },
+      {
+       "name": "out_w",
+       "shape": [6],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [18432, 7, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["NE", 16],
+      ["TOPK", 6],
+      ["DIM", 5120],
+      ["INTER", 1152]
+     ],
+     "init_value": null,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t",
+     "inputs": [
+      {
+       "name": "hq",
+       "shape": [8064],
+       "dtype": "float32",
+       "src": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.hq"
+      },
+      {
+       "name": "idx",
+       "shape": [6],
+       "dtype": "int32",
+       "src": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.out_idx"
+      },
+      {
+       "name": "w2",
+       "shape": [16, 5120, 144],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w2.weight"
+      },
+      {
+       "name": "s2p",
+       "shape": [16, 5120, 36],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w2.scales"
+      },
+      {
+       "name": "b2p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw2",
+       "shape": [5120, 288],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w2.weight"
+      },
+      {
+       "name": "ss2",
+       "shape": [5120, 36],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w2.scales"
+      },
+      {
+       "name": "sb2",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [286720, 1, 1],
+     "threadgroup": [224, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t",
+     "inputs": [
+      {
+       "name": "sub",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t.out"
+      },
+      {
+       "name": "res",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "post",
+       "shape": [4],
+       "dtype": "float32"
+      },
+      {
+       "name": "comb",
+       "shape": [16],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [20480, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["short0:L0", "short0:L1", "short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L0", "short1:L1", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L0", "long0:L1", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L0", "long1:L1", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "v41_fp8_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 6144],
+       "dtype": "bfloat16"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 6144],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [6144, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:E1", "short0:E14", "short1:E1", "short1:E14", "long0:E1", "long0:E14", "long1:E1", "long1:E14"]
+    },
+    {
+     "kernel": "leo_fold_attn_in_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "v41_decode_mix_partial_b.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "wa",
+       "shape": [1280, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_a.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [1280, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_a.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [512, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wkv.weight"
+      },
+      {
+       "name": "sb",
+       "shape": [512, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wkv.scales"
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "ya",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xn",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [58368, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NA", 1280],
+      ["NB", 512],
+      ["K", 5120],
+      ["SINKHORN_TG", 56],
+      ["WRITE_XN", true]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19", "short0:L20", "short0:L21", "short0:L22", "short0:L23", "short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39", "short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19", "short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39", "long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19", "long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39", "long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19", "long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "v41_fp8_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 1280],
+       "dtype": "bfloat16"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 1280],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [1280, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L8", "short0:L14", "short0:L20", "short0:L24", "short0:L28", "short0:L32", "short0:L36", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "short1:L24", "short1:L28", "short1:L32", "short1:L36", "long0:L2", "long0:L8", "long0:L14", "long0:L20", "long0:L24", "long0:L28", "long0:L32", "long0:L36", "long1:L2", "long1:L8", "long1:L14", "long1:L20", "long1:L24", "long1:L28", "long1:L32", "long1:L36"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [512, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 4096],
+      ["D", 128],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 4096],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L8", "short0:L14", "short0:L20", "short0:L24", "short0:L28", "short0:L32", "short0:L36", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "short1:L24", "short1:L28", "short1:L32", "short1:L36", "long0:L2", "long0:L8", "long0:L14", "long0:L20", "long0:L24", "long0:L28", "long0:L32", "long0:L36", "long1:L2", "long1:L8", "long1:L14", "long1:L20", "long1:L24", "long1:L28", "long1:L32", "long1:L36"]
+    },
+    {
+     "kernel": "leo_fp4_act",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [4096, 1, 1],
+     "threadgroup": [32, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L8", "short0:L14", "short0:L20", "short0:L24", "short0:L28", "short0:L32", "short0:L36", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "short1:L24", "short1:L28", "short1:L32", "short1:L36", "long0:L2", "long0:L8", "long0:L14", "long0:L20", "long0:L24", "long0:L28", "long0:L32", "long0:L36", "long1:L2", "long1:L8", "long1:L14", "long1:L20", "long1:L24", "long1:L28", "long1:L32", "long1:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 3, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 3, 3, 6, 2, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 3],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 2],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L8", "short0:L14"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 3],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [3, 3, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 3],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L8", "short0:L14"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [864],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [3],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 3, 7, 3, 3]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 3, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [864],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [3],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 3, 7, 3, 3]
+      },
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short0:L2", "short0:L3", "short0:L4", "short0:L5", "short0:L6", "short0:L7", "short0:L8", "short0:L9", "short0:L10", "short0:L11", "short0:L12", "short0:L13", "short0:L14", "short0:L15", "short0:L16", "short0:L17", "short0:L18", "short0:L19"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [16, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 128],
+      ["D", 128],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 128],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "long0:L20", "long1:L2", "long1:L8", "long1:L14", "long1:L20"]
+    },
+    {
+     "kernel": "v41_pack_kv_exact",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 68],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["BITS", 4],
+      ["G", 32],
+      ["E4S", false],
+      ["MIN_BITS", 29360128]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "long0:L20", "long1:L2", "long1:L8", "long1:L14", "long1:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 7, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 7, 7, 6, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 7],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 7],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [7, 7, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 7],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_tile_topk",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 7],
+       "dtype": "float32",
+       "src": "deepseek_v41_packed_index_mma.scores"
+      },
+      {
+       "name": "ids",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [7],
+       "dtype": "int32",
+       "value": [1, 0, 7, 6, 1, 1, 1]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 1],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 1],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [32, 1, 1],
+     "threadgroup": [32, 1, 1],
+     "template": [
+      ["TILE", 32],
+      ["EXPLICIT", false],
+      ["BLOCK", 8],
+      ["FORCE", true],
+      ["THREADS", 32],
+      ["RATIO", 1]
+     ],
+     "init_value": null,
+     "at": ["short0:L20"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [64, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 512],
+      ["D", 512],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 512],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "long0:L20", "long1:L2", "long1:L8", "long1:L14", "long1:L20"]
+    },
+    {
+     "kernel": "v41_pack_kv_exact",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 288],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [512, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["D", 512],
+      ["BITS", 4],
+      ["G", 16],
+      ["E4S", true],
+      ["MIN_BITS", 1010827264]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short1:L2", "short1:L8", "short1:L14", "short1:L20", "long0:L20", "long1:L2", "long1:L8", "long1:L14", "long1:L20"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2016],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [7],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 7, 7, 7, 3]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 3, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short0:L21", "short0:L22", "short0:L23"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2016],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [7],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 7, 7, 7, 3]
+      },
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short0:L20", "short0:L21", "short0:L22", "short0:L23"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "leo_fp4_act.out"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 7, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1, 1, 8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 7, 8, 6, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", true],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short0:L24", "short0:L28", "short0:L32", "short0:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [1, 1, 8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [8, 8, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 8],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", true]
+     ],
+     "init_value": null,
+     "at": ["short0:L24", "short0:L28", "short0:L32", "short0:L36", "short1:L24", "short1:L28", "short1:L32", "short1:L36"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2016],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 8, 7, 7, 3]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 3, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [3696],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2016],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 8, 7, 7, 3]
+      },
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short0:L24", "short0:L25", "short0:L26", "short0:L27", "short0:L28", "short0:L29", "short0:L30", "short0:L31", "short0:L32", "short0:L33", "short0:L34", "short0:L35", "short0:L36", "short0:L37", "short0:L38", "short0:L39"]
+    },
+    {
+     "kernel": "v41_bf16_head_fp32_output",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 5120],
+       "dtype": "float32"
+      },
+      {
+       "name": "w",
+       "shape": [64640, 5120],
+       "dtype": "bfloat16",
+       "src": "head.weight[rank half]"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 64640],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [1034240, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["N", 64640],
+      ["K", 5120],
+      ["KL", 16],
+      ["NQ", 1]
+     ],
+     "init_value": null,
+     "at": ["short0:head", "short1:head", "long0:head", "long1:head"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 8, 0, 2]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 2, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short1:L0", "short1:L1"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 8, 0, 2]
+      },
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short1:L0", "short1:L1"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 4, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 4, 4, 7, 2, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 4],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 2],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short1:L2", "short1:L8", "short1:L14"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 4],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [4, 4, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 4],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["short1:L2", "short1:L8", "short1:L14"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [1152],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [4],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 4, 8, 4, 3]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 3, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [1152],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [4],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 4, 8, 4, 3]
+      },
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short1:L2", "short1:L3", "short1:L4", "short1:L5", "short1:L6", "short1:L7", "short1:L8", "short1:L9", "short1:L10", "short1:L11", "short1:L12", "short1:L13", "short1:L14", "short1:L15", "short1:L16", "short1:L17", "short1:L18", "short1:L19"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 8, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 8, 8, 7, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short1:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [8, 8, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 8],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["short1:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_tile_topk",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32",
+       "src": "deepseek_v41_packed_index_mma.scores"
+      },
+      {
+       "name": "ids",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [7],
+       "dtype": "int32",
+       "value": [1, 0, 8, 7, 1, 1, 1]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 1],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 1],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [32, 1, 1],
+     "threadgroup": [32, 1, 1],
+     "template": [
+      ["TILE", 32],
+      ["EXPLICIT", false],
+      ["BLOCK", 8],
+      ["FORCE", true],
+      ["THREADS", 32],
+      ["RATIO", 1]
+     ],
+     "init_value": null,
+     "at": ["short1:L20"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2304],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 8, 8, 8, 3]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 3, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [4224],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [2304],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 8, 8, 8, 3]
+      },
+      {
+       "name": "S",
+       "shape": [6144],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [96],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["short1:L20", "short1:L21", "short1:L22", "short1:L23", "short1:L24", "short1:L25", "short1:L26", "short1:L27", "short1:L28", "short1:L29", "short1:L30", "short1:L31", "short1:L32", "short1:L33", "short1:L34", "short1:L35", "short1:L36", "short1:L37", "short1:L38", "short1:L39"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "leo_fp4_act.out"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 8, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1, 1, 8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 8, 8, 7, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 8],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", true],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["short1:L24", "short1:L28", "short1:L32", "short1:L36"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 129, 0, 2]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 2, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["long0:L0", "long0:L1", "long1:L0", "long1:L1"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 129, 0, 2]
+      },
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["long0:L0", "long0:L1", "long1:L0", "long1:L1"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 550, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 550, 550, 1100, 2, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 550],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4480, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 2],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long0:L2", "long0:L8", "long0:L14"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 550],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [550, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["long0:L2", "long0:L8", "long0:L14"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [158400],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 550, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [158400],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 550, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["long0:L2", "long0:L3", "long0:L4", "long0:L5", "long0:L6", "long0:L7", "long0:L8", "long0:L9", "long0:L10", "long0:L11", "long0:L12", "long0:L13", "long0:L14", "long0:L15", "long0:L16", "long0:L17", "long0:L18", "long0:L19"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 1101, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 1101, 1101, 1100, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1101],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [8832, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1101],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [1101, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["long0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_tile_topk",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1101],
+       "dtype": "float32",
+       "src": "deepseek_v41_packed_index_mma.scores"
+      },
+      {
+       "name": "ids",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [7],
+       "dtype": "int32",
+       "value": [138, 0, 1101, 1100, 1, 138, 1]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 138],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 138],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [256, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["TILE", 256],
+      ["EXPLICIT", false],
+      ["BLOCK", 8],
+      ["FORCE", true],
+      ["THREADS", 256],
+      ["RATIO", 1]
+     ],
+     "init_value": null,
+     "at": ["long0:L20"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [317088],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 1101, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [317088],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 1101, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["long0:L20", "long0:L21", "long0:L22", "long0:L23", "long0:L24", "long0:L25", "long0:L26", "long0:L27", "long0:L28", "long0:L29", "long0:L30", "long0:L31", "long0:L32", "long0:L33", "long0:L34", "long0:L35", "long0:L36", "long0:L37", "long0:L38", "long0:L39"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "leo_fp4_act.out"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 1101, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1, 1, 1104],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 1101, 1104, 1100, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1104],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [8832, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", true],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long0:L24", "long0:L28", "long0:L32", "long0:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1104],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [1, 1, 1104],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [1104, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", true]
+     ],
+     "init_value": null,
+     "at": ["long0:L24", "long0:L28", "long0:L32", "long0:L36", "long1:L24", "long1:L28", "long1:L32", "long1:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 551, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 551, 551, 1101, 2, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 551],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4480, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 2],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long1:L2", "long1:L8", "long1:L14"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 551],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [551, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["long1:L2", "long1:L8", "long1:L14"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [158688],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 551, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [158688],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 551, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["long1:L2", "long1:L3", "long1:L4", "long1:L5", "long1:L6", "long1:L7", "long1:L8", "long1:L9", "long1:L10", "long1:L11", "long1:L12", "long1:L13", "long1:L14", "long1:L15", "long1:L16", "long1:L17", "long1:L18", "long1:L19"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 1102, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 1102, 1102, 1101, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1102],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [8832, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long1:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1102],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [1102, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["long1:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_tile_topk",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1102],
+       "dtype": "float32",
+       "src": "deepseek_v41_packed_index_mma.scores"
+      },
+      {
+       "name": "ids",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [7],
+       "dtype": "int32",
+       "value": [138, 0, 1102, 1101, 1, 138, 1]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 138],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 138],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [256, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["TILE", 256],
+      ["EXPLICIT", false],
+      ["BLOCK", 8],
+      ["FORCE", true],
+      ["THREADS", 256],
+      ["RATIO", 1]
+     ],
+     "init_value": null,
+     "at": ["long1:L20"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [317376],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 1102, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [317376],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 1102, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["long1:L20", "long1:L21", "long1:L22", "long1:L23", "long1:L24", "long1:L25", "long1:L26", "long1:L27", "long1:L28", "long1:L29", "long1:L30", "long1:L31", "long1:L32", "long1:L33", "long1:L34", "long1:L35", "long1:L36", "long1:L37", "long1:L38", "long1:L39"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "leo_fp4_act.out"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 1102, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1, 1, 1104],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 1102, 1104, 1101, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 1104],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [8832, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", true],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["long1:L24", "long1:L28", "long1:L32", "long1:L36"]
+    }
+   ]
+  },
+  "decode_long": {
+   "level": "ref: fused decode block",
+   "rank": 1,
+   "provenance": {
+    "runtime": "ref",
+    "omlx": "v0.8.4 (bc55984ab090682c2ea90876f5e64afe5cfd67a4)",
+    "mlx": "0.32.5",
+    "libmlx_sha256": "0b8158bf29ecac60049f9163dda9537aab10d6fd8aa3d7614c646c3e6f810750",
+    "model": "<reduced model>",
+    "model_config_sha256": "2e2e2cfefbb8b5ef39fe285eed916165becf0976650f94978cee911a6ced9b5a",
+    "jit_prefix_sha256": "ec70ca7b8330eaf43786cdbeba2b816440611341c2ea48cfdef55ae8e4d358b1",
+    "fused_anchor_sha256": {
+     "decode_moe._DOWN": "3939b653acac513da2cc429d9722d0124f2b66e28934c4fbe8f618bfd592c4a2",
+     "decode_layer._HC_POST": "d2e0765a1968ad43fbb30b7d68b0d1bf7423ffab1dfeead5db0742c1c4927c68",
+     "decode_layer._GEMV_FP8": "1969ae15419128bbfa7d196104308fadc197ce7adbe6d754c766340dd38c3b71",
+     "decode_layer._MIX_PARTIAL": "a1c918335becde808b8f510ce738aa9d21e6540eb701cdb1e8edfab7771e5d31",
+     "decode_fused.decode_attention": "ce3046ef57130a2e02e99b019dbad35d7b69253b1a25b3e1c333e4cb0a3a382e",
+     "decode_fused.mix_nb": "136d5a82e0fe9eb5756fb57e6dc6ba6b9cb0c4bd104cfa83f924a3bd6f56339e"
+    }
+   },
+   "kernels": ["deepseek_v41_index_select", "deepseek_v41_packed_index_mma", "deepseek_v41_sorted_topk_merge", "deepseek_v41_tile_topk", "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t", "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t", "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t", "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t", "leo_fold_attn_in_m8g32_m8g32", "leo_fold_attn_pv_merge", "leo_fold_ffn_gate", "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32", "leo_fp4_act", "v41_bf16_head_fp32_output", "v41_decode_attn_mid", "v41_decode_attn_scores", "v41_decode_gemv_fp8_m8g32_m8g32", "v41_decode_hc_post", "v41_decode_mix_partial_b", "v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32", "v41_decode_woa", "v41_decode_wqb_rope_m8g32", "v41_fp8_activation", "v41_pack_kv_exact", "v41_rope_activation"],
+   "calls": [
+    {
+     "kernel": "v41_decode_mix_partial_b",
+     "inputs": [
+      {
+       "name": "res_all",
+       "shape": [1, 20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "fn",
+       "shape": [24, 20480],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_fn"
+      },
+      {
+       "name": "sub_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "post_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "comb_all",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "pre_in_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "partial_all",
+       "shape": [2080],
+       "dtype": "float32"
+      },
+      {
+       "name": "hout_all",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      },
+      {
+       "name": "xpre_all",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [5120, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["POST", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_in_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "v41_decode_mix_partial_b.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "wa",
+       "shape": [1280, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_a.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [1280, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_a.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [512, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wkv.weight"
+      },
+      {
+       "name": "sb",
+       "shape": [512, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wkv.scales"
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "ya",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xn",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      }
+     ],
+     "grid": [58368, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NA", 1280],
+      ["NB", 512],
+      ["K", 5120],
+      ["SINKHORN_TG", 56],
+      ["WRITE_XN", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1"]
+    },
+    {
+     "kernel": "v41_decode_attn_mid",
+     "inputs": [
+      {
+       "name": "qa",
+       "shape": [1280],
+       "dtype": "bfloat16",
+       "src": "leo_fold_attn_in_m8g32_m8g32.ya"
+      },
+      {
+       "name": "kv",
+       "shape": [512],
+       "dtype": "bfloat16",
+       "src": "leo_fold_attn_in_m8g32_m8g32.yb"
+      },
+      {
+       "name": "qnw",
+       "shape": [1280],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn.q_norm.weight"
+      },
+      {
+       "name": "kvnw",
+       "shape": [512],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn.kv_norm.weight"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "qr",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "qrq",
+       "shape": [1280],
+       "dtype": "float32"
+      },
+      {
+       "name": "packed",
+       "shape": [528],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["QR", 1280],
+      ["HD", 512],
+      ["RD", 64]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "v41_decode_wqb_rope_m8g32",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1280],
+       "dtype": "float32",
+       "src": "v41_decode_attn_mid.qrq"
+      },
+      {
+       "name": "w",
+       "shape": [16384, 320],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_b.weight"
+      },
+      {
+       "name": "sc",
+       "shape": [16384, 40],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_b.scales"
+      },
+      {
+       "name": "bi",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [131072, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["N", 16384],
+      ["K", 1280],
+      ["HD", 512],
+      ["RD", 64]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 129, 0, 2]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 2, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [8],
+       "dtype": "int32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 0, 129, 0, 2]
+      },
+      {
+       "name": "S",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [64],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1"]
+    },
+    {
+     "kernel": "v41_decode_woa",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [16384],
+       "dtype": "float32",
+       "src": "leo_fold_attn_pv_merge.oq"
+      },
+      {
+       "name": "w",
+       "shape": [4096, 1024],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wo_a(mxfp8).weight"
+      },
+      {
+       "name": "sc",
+       "shape": [4096, 128],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wo_a(mxfp8).scales"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "yq",
+       "shape": [4096],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [32768, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["R", 1024],
+      ["K", 4096]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fkp_custom_kernel_v41_decode_gemv_fp8_m8g32_m8g32_5120_0_4096_float_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t_bfloat16_t",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [4096],
+       "dtype": "float32",
+       "src": "v41_decode_woa.yq"
+      },
+      {
+       "name": "wa",
+       "shape": [5120, 1024],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wo_b.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [5120, 128],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wo_b.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "sb",
+       "shape": [8],
+       "dtype": "uint8",
+       "value": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ya",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [1],
+       "dtype": "bfloat16",
+       "unwritten": true
+      }
+     ],
+     "grid": [40960, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "count_per_tg": 2,
+     "messages": 1,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t",
+     "inputs": [
+      {
+       "name": "res_all",
+       "shape": [1, 20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "fn",
+       "shape": [24, 20480],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_fn"
+      },
+      {
+       "name": "sub_all",
+       "shape": [1, 5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "post_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      },
+      {
+       "name": "comb_all",
+       "shape": [1, 16],
+       "dtype": "float32"
+      },
+      {
+       "name": "pre_in_all",
+       "shape": [1, 4],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "partial_all",
+       "shape": [2080],
+       "dtype": "float32"
+      },
+      {
+       "name": "hout_all",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xpre_all",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [5120, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fold_ffn_gate",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "leo_fkc_custom_kernel_v41_decode_mix_partial_b_4_5120_24_80_t_bfloat16_t_float_bfloat16_t_floatc_float_floatc_float_bfloat16_t_bfloat16_t.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.ffn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_ffn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "w",
+       "shape": [16, 5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.ffn.gate.weight"
+      },
+      {
+       "name": "temp",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [1.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "scores",
+       "shape": [16],
+       "dtype": "float32"
+      },
+      {
+       "name": "xq",
+       "shape": [5120],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [3072, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NE", 16],
+      ["KS", 4],
+      ["SINKHORN_TG", 2]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [16],
+       "dtype": "float32",
+       "src": "leo_fold_ffn_gate.scores"
+      },
+      {
+       "name": "bias",
+       "shape": [16],
+       "dtype": "float32",
+       "src": "layers.{L}.ffn.gate.bias"
+      },
+      {
+       "name": "route_scale",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [1.5]
+      },
+      {
+       "name": "limit",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [10.0]
+      },
+      {
+       "name": "xq",
+       "shape": [5120],
+       "dtype": "float32",
+       "src": "leo_fold_ffn_gate.xq"
+      },
+      {
+       "name": "w1",
+       "shape": [16, 1152, 640],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w1.weight"
+      },
+      {
+       "name": "s1p",
+       "shape": [16, 1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w1.scales"
+      },
+      {
+       "name": "b1p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "w3",
+       "shape": [16, 1152, 640],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w3.weight"
+      },
+      {
+       "name": "s3p",
+       "shape": [16, 1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w3.scales"
+      },
+      {
+       "name": "b3p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw1",
+       "shape": [1152, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w1.weight"
+      },
+      {
+       "name": "ss1",
+       "shape": [1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w1.scales"
+      },
+      {
+       "name": "sb1",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw3",
+       "shape": [1152, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w3.weight"
+      },
+      {
+       "name": "ss3",
+       "shape": [1152, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w3.scales"
+      },
+      {
+       "name": "sb3",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "hq",
+       "shape": [8064],
+       "dtype": "float32"
+      },
+      {
+       "name": "out_idx",
+       "shape": [6],
+       "dtype": "int32"
+      },
+      {
+       "name": "out_w",
+       "shape": [6],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [18432, 7, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["NE", 16],
+      ["TOPK", 6],
+      ["DIM", 5120],
+      ["INTER", 1152]
+     ],
+     "init_value": null,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t",
+     "inputs": [
+      {
+       "name": "hq",
+       "shape": [8064],
+       "dtype": "float32",
+       "src": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.hq"
+      },
+      {
+       "name": "idx",
+       "shape": [6],
+       "dtype": "int32",
+       "src": "leo_fold_moe_up_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32.out_idx"
+      },
+      {
+       "name": "w2",
+       "shape": [16, 5120, 144],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.experts.w2.weight"
+      },
+      {
+       "name": "s2p",
+       "shape": [16, 5120, 36],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.experts.w2.scales"
+      },
+      {
+       "name": "b2p",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "sw2",
+       "shape": [5120, 288],
+       "dtype": "uint32",
+       "src": "layers.{L}.ffn.shared_experts.w2.weight"
+      },
+      {
+       "name": "ss2",
+       "shape": [5120, 36],
+       "dtype": "uint8",
+       "src": "layers.{L}.ffn.shared_experts.w2.scales"
+      },
+      {
+       "name": "sb2",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [286720, 1, 1],
+     "threadgroup": [224, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fkc_custom_kernel_v41_decode_hc_post_4_5120_bfloat16_t_bfloat16_t_floatc_float_bfloat16_t",
+     "inputs": [
+      {
+       "name": "sub",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "leo_fkp_custom_kernel_v41_decode_moe_down_m4g32_m4g32_m4g32_m8g32_m8g32_m8g32_6_5120_1152_float_int32_tc_uint32_t_uint8_t_float_uint32_t_uint8_t_float_bfloat16_t.out"
+      },
+      {
+       "name": "res",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "post",
+       "shape": [4],
+       "dtype": "float32"
+      },
+      {
+       "name": "comb",
+       "shape": [16],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [20480],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [20480, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "count_per_tg": 1,
+     "messages": 1,
+     "at": ["huge0:L0", "huge0:L1", "huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "v41_fp8_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 6144],
+       "dtype": "bfloat16"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 6144],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [6144, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:E1", "huge0:E14"]
+    },
+    {
+     "kernel": "leo_fold_attn_in_m8g32_m8g32",
+     "inputs": [
+      {
+       "name": "partial",
+       "shape": [2080],
+       "dtype": "float32",
+       "src": "v41_decode_mix_partial_b.partial_all"
+      },
+      {
+       "name": "y",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "norm_w",
+       "shape": [5120],
+       "dtype": "bfloat16",
+       "src": "layers.{L}.attn_norm.weight"
+      },
+      {
+       "name": "scale",
+       "shape": [3],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_scale"
+      },
+      {
+       "name": "base",
+       "shape": [24],
+       "dtype": "float32",
+       "src": "layers.{L}.hc_attn_base"
+      },
+      {
+       "name": "eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999682655225e-21]
+      },
+      {
+       "name": "hc_eps",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [9.999999974752427e-07]
+      },
+      {
+       "name": "wa",
+       "shape": [1280, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wq_a.weight"
+      },
+      {
+       "name": "sa",
+       "shape": [1280, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wq_a.scales"
+      },
+      {
+       "name": "ba",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      {
+       "name": "wb",
+       "shape": [512, 1280],
+       "dtype": "uint32",
+       "src": "layers.{L}.attn.wkv.weight"
+      },
+      {
+       "name": "sb",
+       "shape": [512, 160],
+       "dtype": "uint8",
+       "src": "layers.{L}.attn.wkv.scales"
+      },
+      {
+       "name": "bb",
+       "shape": [8],
+       "dtype": "float32",
+       "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "mix_out",
+       "shape": [24],
+       "dtype": "float32"
+      },
+      {
+       "name": "ya",
+       "shape": [1280],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "yb",
+       "shape": [512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "xn",
+       "shape": [5120],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [58368, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["HC", 4],
+      ["DIM", 5120],
+      ["MIX", 24],
+      ["NPART", 80],
+      ["ITERS", 20],
+      ["TPG", 1024],
+      ["NA", 1280],
+      ["NB", 512],
+      ["K", 5120],
+      ["SINKHORN_TG", 56],
+      ["WRITE_XN", true]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19", "huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "v41_fp8_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 1280],
+       "dtype": "bfloat16"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 1280],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [1280, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L8", "huge0:L14", "huge0:L20", "huge0:L24", "huge0:L28", "huge0:L32", "huge0:L36"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [512, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 4096],
+      ["D", 128],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 4096],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L8", "huge0:L14", "huge0:L20", "huge0:L24", "huge0:L28", "huge0:L32", "huge0:L36"]
+    },
+    {
+     "kernel": "leo_fp4_act",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "out",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [4096, 1, 1],
+     "threadgroup": [32, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L8", "huge0:L14", "huge0:L20", "huge0:L24", "huge0:L28", "huge0:L32", "huge0:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 33000, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 33000, 33000, 66000, 2, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 33000],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [264064, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 2],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L8", "huge0:L14"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 33000],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [33000, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L8", "huge0:L14"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [9504000],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 33000, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [9504000],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 33000, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["huge0:L2", "huge0:L3", "huge0:L4", "huge0:L5", "huge0:L6", "huge0:L7", "huge0:L8", "huge0:L9", "huge0:L10", "huge0:L11", "huge0:L12", "huge0:L13", "huge0:L14", "huge0:L15", "huge0:L16", "huge0:L17", "huge0:L18", "huge0:L19"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [16, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 128],
+      ["D", 128],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 128],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "v41_pack_kv_exact",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 128],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 68],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["BITS", 4],
+      ["G", 32],
+      ["E4S", false],
+      ["MIN_BITS", 29360128]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 66001, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 66001, 66001, 66000, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 66001],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [528128, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", false],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 66001],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [8],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [66001, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_tile_topk",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 66001],
+       "dtype": "float32",
+       "src": "deepseek_v41_packed_index_mma.scores"
+      },
+      {
+       "name": "ids",
+       "shape": [1],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [7],
+       "dtype": "int32",
+       "value": [8251, 0, 66001, 66000, 1, 2048, 3]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 6144],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 6144],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [768, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["TILE", 4096],
+      ["EXPLICIT", false],
+      ["BLOCK", 8],
+      ["FORCE", true],
+      ["THREADS", 256],
+      ["RATIO", 1]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_sorted_topk_merge",
+     "inputs": [
+      {
+       "name": "a_scores",
+       "shape": [1, 1, 6144],
+       "dtype": "float32",
+       "src": "deepseek_v41_tile_topk.selected_scores"
+      },
+      {
+       "name": "a_ids",
+       "shape": [1, 1, 6144],
+       "dtype": "int32",
+       "src": "deepseek_v41_tile_topk.selected_ids"
+      },
+      {
+       "name": "b_scores",
+       "shape": [1, 1, 6144],
+       "dtype": "float32",
+       "src": "deepseek_v41_tile_topk.selected_scores"
+      },
+      {
+       "name": "b_ids",
+       "shape": [1, 1, 6144],
+       "dtype": "int32",
+       "src": "deepseek_v41_tile_topk.selected_ids"
+      },
+      {
+       "name": "meta",
+       "shape": [4],
+       "dtype": "int32",
+       "value": [6144, 6144, 3, 2048]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 4096],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 4096],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [4096, 1, 2],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["GROUPED", true],
+      ["FANIN", 2]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "deepseek_v41_sorted_topk_merge",
+     "inputs": [
+      {
+       "name": "a_scores",
+       "shape": [1, 1, 4096],
+       "dtype": "float32",
+       "src": "deepseek_v41_sorted_topk_merge.selected_scores"
+      },
+      {
+       "name": "a_ids",
+       "shape": [1, 1, 4096],
+       "dtype": "int32",
+       "src": "deepseek_v41_sorted_topk_merge.selected_ids"
+      },
+      {
+       "name": "b_scores",
+       "shape": [1, 1, 4096],
+       "dtype": "float32",
+       "src": "deepseek_v41_sorted_topk_merge.selected_scores"
+      },
+      {
+       "name": "b_ids",
+       "shape": [1, 1, 4096],
+       "dtype": "int32",
+       "src": "deepseek_v41_sorted_topk_merge.selected_ids"
+      },
+      {
+       "name": "meta",
+       "shape": [4],
+       "dtype": "int32",
+       "value": [4096, 4096, 2, 2048]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "selected_scores",
+       "shape": [1, 1, 2048],
+       "dtype": "float32"
+      },
+      {
+       "name": "selected_ids",
+       "shape": [1, 1, 2048],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [4096, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["GROUPED", true],
+      ["FANIN", 2]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "v41_rope_activation",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "cosv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [1, 32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16"
+      }
+     ],
+     "grid": [64, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      [
+       "T",
+       {
+        "dtype": "bfloat16"
+       }
+      ],
+      ["N", 512],
+      ["D", 512],
+      ["RD", 64],
+      ["L", 1],
+      ["ROW", 512],
+      ["INVERSE", false],
+      ["QUANT", false],
+      ["HEADS_MAJOR", false]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "v41_pack_kv_exact",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 512],
+       "dtype": "bfloat16",
+       "src": "v41_rope_activation.y"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 288],
+       "dtype": "uint8"
+      }
+     ],
+     "grid": [512, 1, 1],
+     "threadgroup": [256, 1, 1],
+     "template": [
+      ["D", 512],
+      ["BITS", 4],
+      ["G", 16],
+      ["E4S", true],
+      ["MIN_BITS", 1010827264]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20"]
+    },
+    {
+     "kernel": "v41_decode_attn_scores",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [16384],
+       "dtype": "bfloat16"
+      },
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [19008288],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 66001, 10]
+      },
+      {
+       "name": "scalep",
+       "shape": [1],
+       "dtype": "float32",
+       "value": [0.04419417306780815]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [4096, 10, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["D", 512]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "leo_fold_attn_pv_merge",
+     "inputs": [
+      {
+       "name": "window",
+       "shape": [68112],
+       "dtype": "uint8"
+      },
+      {
+       "name": "pooled",
+       "shape": [19008288],
+       "dtype": "uint8"
+      },
+      {
+       "name": "wi",
+       "shape": [128],
+       "dtype": "int32"
+      },
+      {
+       "name": "ci",
+       "shape": [512],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [5],
+       "dtype": "int32",
+       "value": [128, 512, 129, 66001, 10]
+      },
+      {
+       "name": "S",
+       "shape": [20480],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.S"
+      },
+      {
+       "name": "BMAX",
+       "shape": [320],
+       "dtype": "float32",
+       "src": "v41_decode_attn_scores.BMAX"
+      },
+      {
+       "name": "sink",
+       "shape": [32],
+       "dtype": "float32",
+       "src": "layers.{L}.attn.attn_sink"
+      },
+      {
+       "name": "cosv",
+       "shape": [32],
+       "dtype": "float32"
+      },
+      {
+       "name": "sinv",
+       "shape": [32],
+       "dtype": "float32"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "oq",
+       "shape": [16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [2560, 16, 1],
+     "threadgroup": [640, 1, 1],
+     "template": [
+      ["D", 512],
+      ["HD", 512],
+      ["RD", 64],
+      ["CB", 10]
+     ],
+     "init_value": null,
+     "at": ["huge0:L20", "huge0:L21", "huge0:L22", "huge0:L23", "huge0:L24", "huge0:L25", "huge0:L26", "huge0:L27", "huge0:L28", "huge0:L29", "huge0:L30", "huge0:L31", "huge0:L32", "huge0:L33", "huge0:L34", "huge0:L35", "huge0:L36", "huge0:L37", "huge0:L38", "huge0:L39"]
+    },
+    {
+     "kernel": "deepseek_v41_packed_index_mma",
+     "inputs": [
+      {
+       "name": "q",
+       "shape": [1, 1, 32, 128],
+       "dtype": "bfloat16",
+       "src": "leo_fp4_act.out"
+      },
+      {
+       "name": "keys",
+       "shape": [1, 66001, 68],
+       "dtype": "uint8"
+      },
+      {
+       "name": "weights",
+       "shape": [1, 1, 32],
+       "dtype": "float32"
+      },
+      {
+       "name": "candidates",
+       "shape": [1, 1, 16384],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [6],
+       "dtype": "int32",
+       "value": [32, 66001, 16384, 66000, 1, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 16384],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [131072, 1, 1],
+     "threadgroup": [128, 1, 1],
+     "template": [
+      ["D", 128],
+      ["CANDIDATES", true],
+      ["HEAD_SPLIT", true],
+      ["HEADS", 32],
+      ["RATIO", 1],
+      [
+       "R",
+       {
+        "dtype": "bfloat16"
+       }
+      ]
+     ],
+     "init_value": null,
+     "at": ["huge0:L24", "huge0:L28", "huge0:L32", "huge0:L36"]
+    },
+    {
+     "kernel": "deepseek_v41_index_select",
+     "inputs": [
+      {
+       "name": "scores",
+       "shape": [1, 1, 16384],
+       "dtype": "float32"
+      },
+      {
+       "name": "cand",
+       "shape": [1, 1, 16384],
+       "dtype": "int32"
+      },
+      {
+       "name": "meta",
+       "shape": [8],
+       "dtype": "uint32",
+       "value": [16384, 512, 0, 0, 0, 0, 0, 0]
+      }
+     ],
+     "outputs": [
+      {
+       "name": "ids",
+       "shape": [1, 1, 512],
+       "dtype": "int32"
+      }
+     ],
+     "grid": [1024, 1, 1],
+     "threadgroup": [1024, 1, 1],
+     "template": [
+      ["CAND", true]
+     ],
+     "init_value": null,
+     "at": ["huge0:L24", "huge0:L28", "huge0:L32", "huge0:L36"]
+    },
+    {
+     "kernel": "v41_bf16_head_fp32_output",
+     "inputs": [
+      {
+       "name": "x",
+       "shape": [1, 1, 5120],
+       "dtype": "float32"
+      },
+      {
+       "name": "w",
+       "shape": [64640, 5120],
+       "dtype": "bfloat16",
+       "src": "head.weight[rank half]"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "y",
+       "shape": [1, 1, 64640],
+       "dtype": "float32"
+      }
+     ],
+     "grid": [1034240, 1, 1],
+     "threadgroup": [64, 1, 1],
+     "template": [
+      ["N", 64640],
+      ["K", 5120],
+      ["KL", 16],
+      ["NQ", 1]
+     ],
+     "init_value": null,
+     "at": ["huge0:head"]
+    }
+   ]
+  }
+ },
+ "format": 1,
+ "generator": "recorded once by an earlier internal tool; maintained here by hand (docs/kernels.md)"
+}

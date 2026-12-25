@@ -1,0 +1,47 @@
+nextest-version = "0.9.152"
+
+[test-groups]
+gpu = { max-threads = 3 }
+
+[profile.default]
+test-threads = 12
+fail-fast = false
+retries = 0
+slow-timeout = { period = "5s", terminate-after = 1, grace-period = "1s" }
+leak-timeout = { period = "100ms", result = "fail" }
+
+[profile.default.junit]
+path = "junit.xml"
+store-failure-output = true
+
+# Default to GPU, including new crates. tools/test_check_lock.py checks the CPU list.
+[[profile.default.overrides]]
+filter = 'not package(/^(leo|leoctl|leo-check|leo-engine|leo-lock|leo-obs|leo-paths|leo-quiet|leo-server|leo-shm)$/)'
+test-group = "gpu"
+
+# One slot per 32 GB of peak (including fixtures), rounded up. System memory
+# measurements and multi-rank tests need the GPU group to themselves.
+# Concurrent moe_nax tests contend during Metal compilation and weight generation.
+[[profile.default.overrides]]
+filter = 'binary_id(=leo-mlx::memory) or binary_id(=leo-mlx::moe_nax) or test(/::two_rank_(step_batch|prefill)$/)'
+threads-required = 3
+
+# Limit simultaneous exhaustive epoch and segment unit-test processes.
+[[profile.default.overrides]]
+filter = 'package(leo-lock) and test(/^(epoch_tests|segment_tests)::/)'
+threads-required = 2
+
+# Give each concurrent group and its timeout-only retry a separate JUnit directory.
+# All inherit the default gate (including 12 CPU threads and zero nextest retries).
+# A GPU test still has 5 s of its own: tools/nextest-report.py enforces that after subtracting its
+# waits for the Metal cache gate, which another process causes. nextest can't pause its clock, so
+# it kills only at 5 s plus the longest wait (GATE_WAIT in crates/leo-lock/src/test_gpu.rs).
+[profile.check]
+slow-timeout = { period = "15s", terminate-after = 1, grace-period = "1s" }
+[profile.check-cpu]
+[profile.check-retry]
+slow-timeout = { period = "15s", terminate-after = 1, grace-period = "1s" }
+[profile.check-cpu-retry]
+
+[profile.long]
+slow-timeout = { period = "60s", terminate-after = 10 }

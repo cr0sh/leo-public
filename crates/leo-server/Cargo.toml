@@ -1,0 +1,20 @@
+[package]
+name = "leo-server"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+axum.workspace = true
+futures.workspace = true
+leo-engine.workspace = true
+leo-obs.workspace = true
+serde.workspace = true
+# preserve_order: response bodies keep their keys in the order written, whatever other crates enable.
+serde_json = { workspace = true, features = ["preserve_order"] }
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true

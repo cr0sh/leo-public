@@ -1,0 +1,42 @@
+[package]
+name = "leo-rank"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+deepseek-recipe.workspace = true
+deepseek-recipe-core.workspace = true
+deepseek-recipe-encoding.workspace = true
+futures.workspace = true
+half.workspace = true
+hex.workspace = true
+leo-engine.workspace = true
+leo-lock.workspace = true
+leo-mlx.workspace = true
+leo-mlx-sys.workspace = true
+leo-model.workspace = true
+leo-obs.workspace = true
+leo-paths.workspace = true
+leo-quiet.workspace = true
+leo-server.workspace = true
+leo-shm.workspace = true
+leo-tp.workspace = true
+leo-vision.workspace = true
+leo-weights.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokenizers.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+png.workspace = true
+tempfile.workspace = true

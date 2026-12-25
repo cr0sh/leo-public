@@ -1,0 +1,7 @@
+#!/bin/bash
+# Test double of xcrun: `-f xctrace` names the fake xctrace beside it, `xcrun <tool> ...` runs it.
+d=$(cd "$(dirname "$0")" && pwd)
+if [ "$1" = -f ]; then echo "$d/$2"; exit 0; fi
+t=$1
+shift
+exec "$d/$t" "$@"

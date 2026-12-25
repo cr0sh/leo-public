@@ -1,0 +1,246 @@
+--- a/mlx/distributed/jaccl/lib/jaccl/mesh.cpp
++++ b/mlx/distributed/jaccl/lib/jaccl/mesh.cpp
+@@ -28,11 +28,12 @@
+   for (auto& names : device_names) {
+     connections_.push_back(create_connections(names));
+   }
+-  std::ranges::for_each(
+-      connections_ | std::views::join,
+-      [failure = std::make_shared<FailureState>()](Connection& c) {
+-        c.share_failure(failure);
+-      });
++  failure_ = std::make_shared<FailureState>(n_wires_);
++  for (int w = 0; w < n_wires_; ++w) {
++    for (int peer = 0; peer < size_; ++peer) {
++      connections_[w][peer].share_failure(failure_, w, peer);
++    }
++  }
+
+   // Initialize all the connections and allocate buffers
+   initialize();
+@@ -174,6 +175,7 @@
+     void* output,
+     size_t n_bytes,
+     int dtype) {
++  failure_->begin("all_sum", n_bytes);
+   dispatch_all_types(dtype, [&](auto type_tag) {
+     using T = JACCL_GET_TYPE(type_tag);
+     all_reduce<T>(input, output, n_bytes, SumOp<T>{});
+@@ -185,6 +187,7 @@
+     void* output,
+     size_t n_bytes,
+     int dtype) {
++  failure_->begin("all_max", n_bytes);
+   dispatch_all_types(dtype, [&](auto type_tag) {
+     using T = JACCL_GET_TYPE(type_tag);
+     all_reduce<T>(input, output, n_bytes, MaxOp<T>{});
+@@ -196,6 +199,7 @@
+     void* output,
+     size_t n_bytes,
+     int dtype) {
++  failure_->begin("all_min", n_bytes);
+   dispatch_all_types(dtype, [&](auto type_tag) {
+     using T = JACCL_GET_TYPE(type_tag);
+     all_reduce<T>(input, output, n_bytes, MinOp<T>{});
+@@ -203,6 +207,7 @@
+ }
+
+ void MeshGroup::all_gather(const void* input, void* output, size_t n_bytes) {
++  failure_->begin("all_gather", n_bytes);
+   auto in_ptr = static_cast<const char*>(input);
+   auto out_ptr = static_cast<char*>(output);
+   split_wires(n_bytes, n_bytes, [&](int w, int64_t offset, int64_t n) {
+@@ -215,6 +220,7 @@
+     void* output,
+     size_t n_bytes,
+     int dtype) {
++  failure_->begin("sum_scatter", n_bytes);
+   dispatch_all_types(dtype, [&](auto type_tag) {
+     using T = JACCL_GET_TYPE(type_tag);
+     reduce_scatter<T>(input, output, n_bytes, SumOp<T>{});
+@@ -222,6 +228,7 @@
+ }
+
+ void MeshGroup::send(const void* input, size_t n_bytes, int dst) {
++  failure_->begin("send", n_bytes);
+   auto in_ptr = static_cast<const char*>(input);
+   split_wires(n_bytes, n_bytes, [&](int w, int64_t offset, int64_t n) {
+     meshes_[w].send(in_ptr + offset, n, dst);
+@@ -229,6 +236,7 @@
+ }
+
+ void MeshGroup::recv(void* output, size_t n_bytes, int src) {
++  failure_->begin("recv", n_bytes);
+   auto out_ptr = static_cast<char*>(output);
+   split_wires(n_bytes, n_bytes, [&](int w, int64_t offset, int64_t n) {
+     meshes_[w].recv(out_ptr + offset, n, src);
+--- a/mlx/distributed/jaccl/lib/jaccl/mesh.h
++++ b/mlx/distributed/jaccl/lib/jaccl/mesh.h
+@@ -83,6 +83,7 @@
+    */
+   void allocate_buffers();
+
++  std::shared_ptr<FailureState> failure_;
+   int rank_;
+   int size_;
+   int n_wires_;
+--- a/mlx/distributed/jaccl/lib/jaccl/rdma.cpp
++++ b/mlx/distributed/jaccl/lib/jaccl/rdma.cpp
+@@ -136,6 +136,10 @@
+   std::swap(queue_pair, c.queue_pair);
+   std::swap(src, c.src);
+   std::swap(failure_, c.failure_);
++  std::swap(wire_, c.wire_);
++  std::swap(peer_, c.peer_);
++  std::swap(observed_, c.observed_);
++  std::swap(since_, c.since_);
+   std::swap(empty_polls_, c.empty_polls_);
+   std::swap(stall_start_, c.stall_start_);
+   std::swap(last_query_, c.last_query_);
+@@ -162,14 +166,38 @@
+   }
+ }
+
+-void Connection::check_stalled() const {
++// Throwing on MLX's CPU stream can leave GPU consumers using partial output.
++// Do not unwind, wait for GPU fences, or run process teardown.
++void Connection::fatal(const std::string& reason) const {
++  std::ostringstream msg;
++  msg << "[jaccl] fatal: " << reason << "; op=" << failure_->op
++      << " bytes=" << failure_->bytes << " wire=" << wire_ << " peer=" << peer_
++      << " qp=" << queue_pair->qp_num
++      << " completions=" << failure_->progress() - failure_->base << "\n";
++  const auto line = msg.str();
++  (void)write(STDERR_FILENO, line.data(), line.size());
++  _exit(6);
++}
++
++void Connection::check_stalled(std::chrono::steady_clock::time_point now) const {
+   throw_if_failed();
+-  auto now = std::chrono::steady_clock::now();
+   if (empty_polls_ == STALL_CHECK_POLLS) {
+     stall_start_ = last_query_ = now;
+   } else if (now - last_query_ >= STALL_QUERY_INTERVAL) {
+     last_query_ = now;
+     check_queue_pair();
++  } else {
++    return;
++  }
++  if (failure_->op) {
++    auto progress = failure_->progress();
++    if (empty_polls_ == STALL_CHECK_POLLS || progress != observed_) {
++      since_ = now;
++      observed_ = progress;
++    } else if (now - since_ >= std::chrono::seconds(60)) {
++      auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - since_);
++      fail("no progress for " + std::to_string(ms.count()) + " ms");
++    }
+   }
+ }
+
+--- a/mlx/distributed/jaccl/lib/jaccl/rdma.h
++++ b/mlx/distributed/jaccl/lib/jaccl/rdma.h
+@@ -159,6 +159,34 @@
+
+ // Shared by all connections of a group. The first failure wins.
+ struct FailureState {
++  // One polling thread per wire. Only inspect other wires on entry or stall.
++  struct alignas(128) Wire {
++    std::atomic<uint64_t> count{0};
++  };
++  explicit FailureState(int n_wires = 0) : wires(n_wires) {}
++  std::vector<Wire> wires;
++  const char* op = nullptr;
++  size_t bytes = 0;
++  uint64_t epoch = 0;
++  uint64_t base = 0;
++
++  uint64_t progress() const {
++    uint64_t sum = epoch;
++    for (const auto& wire : wires) {
++      sum += wire.count.load(std::memory_order_relaxed);
++    }
++    return sum;
++  }
++
++  // Serialized by the same CPU stream as the mesh buffers, before dispatch.
++  // Count entry as progress so idle time between calls can never carry over.
++  void begin(const char* name, size_t size) {
++    op = name;
++    bytes = size;
++    ++epoch;
++    base = progress();
++  }
++
+   std::atomic<bool> failed{false};
+   std::once_flag once;
+   std::string reason;
+@@ -195,7 +223,10 @@
+   void queue_pair_rtr(const Destination& dst);
+   void queue_pair_rts();
+
+-  void share_failure(std::shared_ptr<FailureState> failure) {
++  void share_failure(
++      std::shared_ptr<FailureState> failure, int wire = -1, int peer = -1) {
++    wire_ = wire;
++    peer_ = peer;
+     failure_ = std::move(failure);
+   }
+
+@@ -259,6 +290,7 @@
+     }
+   }
+
++  template <typename Clock = std::chrono::steady_clock>
+   int poll(int num_completions, ibv_wc* work_completions) const {
+     int n = ibv_poll_cq(completion_queue, num_completions, work_completions);
+     if (n > 0) {
+@@ -278,6 +310,11 @@
+         }
+       }
+       check_completions({work_completions, static_cast<size_t>(n)});
++      if (wire_ >= 0) {
++        auto& count = failure_->wires[wire_].count;
++        count.store(count.load(std::memory_order_relaxed) + n,
++                    std::memory_order_relaxed);
++      }
+       if (empty_polls_ >= STALL_CHECK_POLLS) {
+         check_stall_end();
+       }
+@@ -287,7 +324,7 @@
+           "Polling the completion queue failed with error code " +
+           std::to_string(n));
+     } else if ((++empty_polls_ % STALL_CHECK_POLLS) == 0) {
+-      check_stalled();
++      check_stalled(Clock::now());
+     }
+     return n;
+   }
+@@ -295,6 +332,9 @@
+  private:
+   [[noreturn]] void fail(const std::string& reason) const {
+     std::call_once(failure_->once, [this, &reason] {
++      if (failure_->op) {
++        fatal(reason);
++      }
+       failure_->reason = "[jaccl] " + reason;
+       failure_->failed.store(true, std::memory_order_release);
+     });
+@@ -331,11 +371,16 @@
+     fail(msg.str());
+   }
+
+-  void check_stalled() const;
++  [[noreturn]] void fatal(const std::string& reason) const;
++  void check_stalled(std::chrono::steady_clock::time_point now) const;
+   void check_stall_end() const;
+   void check_queue_pair() const;
+
+   std::shared_ptr<FailureState> failure_ = std::make_shared<FailureState>();
++  int wire_ = -1;
++  int peer_ = -1;
++  mutable uint64_t observed_ = 0;
++  mutable std::chrono::steady_clock::time_point since_{};
+   mutable uint64_t empty_polls_{0};
+   mutable std::chrono::steady_clock::time_point stall_start_{};
+   mutable std::chrono::steady_clock::time_point last_query_{};

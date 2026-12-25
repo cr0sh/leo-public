@@ -1,0 +1,19 @@
+[package]
+name = "leo-vision"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+base64.workspace = true
+half.workspace = true
+hex.workspace = true
+image-webp.workspace = true
+png.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+zune-jpeg.workspace = true
+
+[dev-dependencies]
+jpeg-encoder.workspace = true
+serde_json.workspace = true

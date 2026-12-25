@@ -1,0 +1,14 @@
+#!/bin/bash
+# Test double of ssh: the "remote" host is this Mac. Skips the options, then runs the command with bash, stdin
+# passed through (as ssh does). FAKE_SSH_LOG gets one line per call ("<host> <command>").
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o|-e|-R|-L|-p|-i) shift 2 ;;
+    -*) shift ;;
+    *) break ;;
+  esac
+done
+host=$1
+shift
+[ -z "${FAKE_SSH_LOG:-}" ] || echo "$host $*" >> "$FAKE_SSH_LOG"
+exec /bin/bash -c "$*"

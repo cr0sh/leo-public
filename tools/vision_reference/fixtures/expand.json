@@ -1,0 +1,120 @@
+{
+ "cases": [
+  {
+   "mode": "chat",
+   "prompt_text": "<\uff5cbegin\u2581of\u2581sentence\uff5c><\uff5cUser\uff5c>first\n\n<\uff5cdeepseek_image\uff5c>\n\nand second\n\n<\uff5cdeepseek_image\uff5c>\n\nwhat?<\uff5cAssistant\uff5c></think>",
+   "placeholder_token_id": 129264,
+   "n_tokens": 419,
+   "prompt_tokens_before_expansion": 15,
+   "tokens_sha256": "11c647bd456d3d34c28fb611ec4eda89ee5257aad40eef83f2215b888cd966d9",
+   "token_types_sha256": "e50b2c1e8c61fb396b6da59ad76c985d0d524f279d84b429482db803a7bbcf0f",
+   "spans": [
+    {
+     "start": 4,
+     "rows": 194,
+     "n_vit_h": 34,
+     "n_vit_w": 45,
+     "types_sha256": "fb60580610bda297693d3503a4f7146930d65f9ac72ae5b0c496d06593dc4544"
+    },
+    {
+     "start": 202,
+     "rows": 212,
+     "n_vit_h": 62,
+     "n_vit_w": 25,
+     "types_sha256": "25db303136930744a99007a186ba9f4af6a55198827e1bce87443a2afedfeed9"
+    }
+   ],
+   "first_tokens": [
+    0,
+    128803,
+    13213,
+    271,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264,
+    129264
+   ],
+   "type_counts": {
+    "-1": 13,
+    "0": 2,
+    "1": 369,
+    "2": 33,
+    "3": 2
+   }
+  },
+  {
+   "mode": "thinking",
+   "prompt_text": "<\uff5cbegin\u2581of\u2581sentence\uff5c><\uff5cSystem\uff5c>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<\uff5cUser\uff5c>first\n\n<\uff5cdeepseek_image\uff5c>\n\nand second\n\n<\uff5cdeepseek_image\uff5c>\n\nwhat?<\uff5cAssistant\uff5c><think>",
+   "placeholder_token_id": 129264,
+   "n_tokens": 445,
+   "prompt_tokens_before_expansion": 41,
+   "tokens_sha256": "07cee7b57000ecdadb0da17485ccfd588690ee90abf20d5813a7dea6fb51cd04",
+   "token_types_sha256": "b54e1c5579669bc76e0f30c3ad56a84c0a005b0937a2ecd655cf17ac810d4927",
+   "spans": [
+    {
+     "start": 30,
+     "rows": 194,
+     "n_vit_h": 34,
+     "n_vit_w": 45,
+     "types_sha256": "fb60580610bda297693d3503a4f7146930d65f9ac72ae5b0c496d06593dc4544"
+    },
+    {
+     "start": 228,
+     "rows": 212,
+     "n_vit_h": 62,
+     "n_vit_w": 25,
+     "types_sha256": "25db303136930744a99007a186ba9f4af6a55198827e1bce87443a2afedfeed9"
+    }
+   ],
+   "first_tokens": [
+    0,
+    128799,
+    77666,
+    288,
+    9504,
+    482,
+    28,
+    223,
+    2402,
+    343,
+    16801,
+    223,
+    19,
+    15,
+    1457,
+    14,
+    270,
+    4077,
+    270,
+    1990,
+    14,
+    270,
+    850,
+    15146
+   ],
+   "type_counts": {
+    "-1": 39,
+    "0": 2,
+    "1": 369,
+    "2": 33,
+    "3": 2
+   }
+  }
+ ]
+}

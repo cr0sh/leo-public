@@ -1,0 +1,2307 @@
+{
+  "uid": "leo-observability",
+  "title": "Leo / Inference observability",
+  "description": "Request latency, context throughput, tiered prefix-cache reuse, per-rank resource usage, and decode speed by live concurrency with aggregate decode and prefill throughput.",
+  "tags": [
+    "leo",
+    "inference"
+  ],
+  "editable": true,
+  "schemaVersion": 41,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "clickhouse",
+        "label": "ClickHouse datasource",
+        "type": "datasource",
+        "query": "grafana-clickhouse-datasource",
+        "refresh": 1,
+        "options": [],
+        "current": {
+          "text": "ClickHouse",
+          "value": "agent-clickhouse"
+        }
+      },
+      {
+        "name": "min_ticks",
+        "label": "Min ticks per segment",
+        "type": "textbox",
+        "query": "8",
+        "current": {
+          "text": "8",
+          "value": "8"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "8",
+            "value": "8"
+          }
+        ],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "First token and prefix reuse",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "Time to first token: measured phases",
+      "description": "Mean per successful generation with a first token. The stack shows measured phases, not end-to-end TTFT; it omits gaps such as HTTP and token delivery.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       avg(encode_ms) AS encode, avg(queue_ms) AS queue,\n       avg(restore_mem_ms) AS `memory restore`, avg(restore_ssd_ms) AS `SSD read + restore`,\n       avg(restore_build_ms) + avg(vote_ms) AS `cache build + vote`,\n       avg(prefill_ms) AS `compute prefill`, avg(first_step_ms) AS `first decode step`\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\n  AND ttft_ms IS NOT NULL AND http_status < 400 AND error = ''\nGROUP BY time\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 70,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory restore"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SSD read + restore"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "compute prefill"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Prefix full-block outcomes by tier",
+      "description": "Share of reusable full 4096-token blocks only: a hit below the block grid (an alias or tail) does not count here; see the token panel. Prompts too short to reuse any block do not enter the denominator.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       sum(hit_mem_blocks) / nullIf(sum(cap_blocks), 0) AS memory,\n       sum(hit_ssd_blocks) / nullIf(sum(cap_blocks), 0) AS SSD,\n       sum(missed_blocks) / nullIf(sum(cap_blocks), 0) AS missed\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\n  AND cap_blocks > 0\nGROUP BY time\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 70,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SSD"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "missed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8E8E8E"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Prompt tokens served by each tier",
+      "description": "Exact restored rows per request from prefill_chunks (the rows the cross-rank vote kept, tails and aliases included) over the prompt tokens. 'restored after restart' is the SSD share read from files an earlier process wrote (requests.reopened_tokens; absent before that column). 'not restored' is the rest of the prompt; the 128-token replay before the suffix is still computed.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(r.at) AS time,\n       sum(c.mem_rows) / sum(r.prompt_tokens) AS memory,\n       sum(c.disk_rows - least(c.disk_rows, ifNull(r.reopened_tokens, 0))) / sum(r.prompt_tokens) AS SSD,\n       sum(least(c.disk_rows, ifNull(r.reopened_tokens, 0))) / sum(r.prompt_tokens) AS `restored after restart`,\n       1 - sum(c.mem_rows + c.disk_rows) / sum(r.prompt_tokens) AS `not restored`\nFROM (\n    SELECT at, request_id, prompt_tokens, reopened_tokens\n    FROM leo.requests FINAL\n    WHERE $__timeFilter(at) AND ttft_ms IS NOT NULL AND prompt_tokens > 0\n) AS r\nLEFT JOIN (\n    SELECT request_id, sumIf(rows, source = 'memory') AS mem_rows, sumIf(rows, source = 'ssd') AS disk_rows\n    FROM leo.prefill_chunks FINAL\n    WHERE $__timeFilter(at) AND source IN ('memory', 'ssd')\n    GROUP BY request_id\n) AS c USING (request_id)\nGROUP BY time\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 70,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SSD"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "restored after restart"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8AB8FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not restored"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Prefix misses by cause",
+      "description": "Block counts for each request's recorded miss cause. Unknown is shown separately.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       if(miss_cause = '', 'unknown', toString(miss_cause)) AS cause,\n       sum(missed_blocks) AS blocks\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\n  AND missed_blocks > 0\nGROUP BY time, cause\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Throughput and acceptance by context",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "title": "TTFT and decode rate by prompt length and throttle",
+      "description": "4,096-token bins; the value in the first column is the inclusive lower bound. Request decode rate excludes the first token. Split by `throttle`: `none`, or the power target in watts applied during quiet hours.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT intDiv(prompt_tokens, 4096) * 4096 AS `prompt tokens from`, decode_mode AS mode, throttle,\n       round(quantileExact(0.5)(ttft_ms), 1) AS `p50 TTFT`,\n       round(quantileExact(0.95)(ttft_ms), 1) AS `p95 TTFT`,\n       round(quantileExact(0.5)(decode_tok_s), 1) AS `p50 request decode`,\n       count() AS requests\nFROM leo.requests FINAL\nWHERE $__timeFilter(at) AND ttft_ms IS NOT NULL AND decode_mode != ''\nGROUP BY `prompt tokens from`, mode, throttle\nORDER BY `prompt tokens from`, mode, throttle",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50 TTFT"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95 TTFT"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50 request decode"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Decode block rate by context at block start and throttle",
+      "description": "4,096-token bins. Includes final partial blocks; each block contributes one throughput sample. Split by `throttle`: `none`, or the power target in watts applied during quiet hours. Mixes loads (concurrency changes inside a request or block): see the Concurrency row for rates by live streams.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT intDiv(ctx_start, 4096) * 4096 AS `context from`, decode_mode AS mode,\n       if(sampled, 'sampled', 'greedy') AS strategy, throttle,\n       round(quantileExact(0.5)(tok_s), 1) AS `p50 block decode`, count() AS blocks\nFROM leo.decode_blocks FINAL\nWHERE $__timeFilter(at) AND wall_ms > 0 AND tokens > 0\nGROUP BY `context from`, mode, strategy, throttle\nORDER BY `context from`, mode, strategy, throttle",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50 block decode"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Prefill rate by context at chunk start and throttle",
+      "description": "Compute only; excludes prefix restores. 4,096-token bins. Rate uses time since the preceding chunk drained (first chunk: submit-to-drain wall time); overlapping wall times are not summed. Split by `throttle`: `none`, or the power target in watts applied during quiet hours. Mixes loads (concurrency changes inside a request or block): see the Concurrency row for rates by live streams.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT intDiv(ctx_start, 4096) * 4096 AS `context from`, throttle,\n       round(quantileExact(0.5)(tok_s), 1) AS `p50 chunk rate`, count() AS chunks\nFROM leo.prefill_chunks FINAL\nWHERE $__timeFilter(at) AND source = 'compute' AND coalesce(interval_ms, wall_ms) > 0 AND rows > 0\nGROUP BY `context from`, throttle\nORDER BY `context from`, throttle",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50 chunk rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 10,
+      "title": "DSpark acceptance by context at block start",
+      "description": "4,096-token bins. Completed cycles only. Mean generated tokens per cycle is weighted by cycles (one target token plus accepted drafts). Depth columns count cycles that accepted exactly that many drafts.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 26,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT `context from`, mode, strategy, total_cycles AS cycles,\n       round(1 + total_accepted / total_cycles, 2) AS `mean tokens / cycle`,\n       total_cycles - d1 AS `0`, d1 - d2 AS `1`, d2 - d3 AS `2`, d3 - d4 AS `3`, d4 - d5 AS `4`, d5 AS `5`\nFROM (\n    SELECT intDiv(ctx_start, 4096) * 4096 AS `context from`, decode_mode AS mode,\n           if(sampled, 'sampled', 'greedy') AS strategy,\n           sum(cycles) AS total_cycles, sum(accepted) AS total_accepted,\n           sum(accepted_by_depth[1]) AS d1, sum(accepted_by_depth[2]) AS d2,\n           sum(accepted_by_depth[3]) AS d3, sum(accepted_by_depth[4]) AS d4,\n           sum(accepted_by_depth[5]) AS d5\n    FROM leo.decode_blocks FINAL\n    WHERE $__timeFilter(at) AND cycles > 0\n    GROUP BY `context from`, mode, strategy\n)\nORDER BY `context from`, mode, strategy",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Latency and rate over time",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "title": "TTFT over time by mode, prompt length and throttle",
+      "description": "Median and p95 time from receiving the request to the first generated token. Split by `throttle`: `none`, or the power target in watts applied during quiet hours.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat(toString(decode_mode), ' / ', multiIf(prompt_tokens < 4096, '<4 Ki', prompt_tokens < 16384, '4–16 Ki', prompt_tokens < 65536, '16–64 Ki', '≥64 Ki'), ' / throttle ', throttle) AS bucket,\n       quantile(0.5)(ttft_ms) AS p50, quantile(0.95)(ttft_ms) AS p95\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\n  AND ttft_ms IS NOT NULL AND decode_mode != ''\nGROUP BY time, bucket\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Decode rate over time by mode, prompt length and throttle",
+      "description": "Median end-to-end request decode throughput after the first token. Split by `throttle`: `none`, or the power target in watts applied during quiet hours. Mixes loads (concurrency changes inside a request or block): see the Concurrency row for rates by live streams.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat(toString(decode_mode), ' / ', multiIf(prompt_tokens < 4096, '<4 Ki', prompt_tokens < 16384, '4–16 Ki', prompt_tokens < 65536, '16–64 Ki', '≥64 Ki'), ' / throttle ', throttle) AS bucket,\n       quantile(0.5)(decode_tok_s) AS p50\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\n  AND decode_tok_s IS NOT NULL AND decode_mode != ''\nGROUP BY time, bucket\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Cache, memory and disk per rank",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "title": "Prefix occupancy (bytes) and SSD free space",
+      "description": "Latest sample per time bucket and rank. The prefix cache is replicated: don't sum ranks to estimate unique cached tokens.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(prefix_mem_bytes), tuple(at, reason)).1 AS memory, argMax(tuple(prefix_ssd_bytes), tuple(at, reason)).1 AS SSD,\n       argMax(tuple(ssd_free_bytes), tuple(at, reason)).1 AS `SSD free`\nFROM leo.resources FINAL\nWHERE $__timeFilter(at)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Prefix occupancy (blocks)",
+      "description": "Latest sample per time bucket and rank, by tier.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(prefix_mem_blocks), tuple(at, reason)).1 AS memory, argMax(tuple(prefix_ssd_blocks), tuple(at, reason)).1 AS SSD\nFROM leo.resources FINAL\nWHERE $__timeFilter(at)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Prefix evictions by tier",
+      "description": "Deltas of cumulative counters within each run and rank. Evictions are attributed to the interval when sampled; the first sample of a run in view has no preceding sample to compare.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time, concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       sum(greatest(0, toInt64(mem_evictions) - toInt64(prev_mem))) AS memory,\n       sum(greatest(0, toInt64(ssd_evictions) - toInt64(prev_ssd))) AS SSD\nFROM (\n    SELECT at, host, rank, mem_evictions, ssd_evictions,\n           lagInFrame(mem_evictions) OVER samples AS prev_mem,\n           lagInFrame(ssd_evictions) OVER samples AS prev_ssd\n    FROM leo.resources FINAL\n    WHERE $__timeFilter(at) AND (mem_evictions IS NOT NULL OR ssd_evictions IS NOT NULL)\n    WINDOW samples AS (PARTITION BY host, rank, run ORDER BY at, reason)\n)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 55,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Process, KV and system memory",
+      "description": "Latest sample per time bucket and rank. Held weights and active-request KV are shown separately; the series overlap, so don't add them.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(footprint), tuple(at, reason)).1 AS footprint, argMax(tuple(rss), tuple(at, reason)).1 AS RSS,\n       argMax(tuple(kv_live_bytes), tuple(at, reason)).1 AS `live KV`, argMax(tuple(segment_bytes), tuple(at, reason)).1 AS `held segment`,\n       argMax(tuple(sys_available), tuple(at, reason)).1 AS `system available`\nFROM leo.resources FINAL\nWHERE $__timeFilter(at)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "MLX and IOGPU memory",
+      "description": "Latest sample per time bucket and rank. MLX peak is per process; IOGPU may be unavailable on a host.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(mlx_active), tuple(at, reason)).1 AS `MLX active`, argMax(tuple(mlx_cache), tuple(at, reason)).1 AS `MLX cache`,\n       argMax(tuple(mlx_peak), tuple(at, reason)).1 AS `MLX peak`, argMax(tuple(iogpu_in_use), tuple(at, reason)).1 AS IOGPU\nFROM leo.resources FINAL\nWHERE $__timeFilter(at)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Recent prefix-cache activity",
+      "description": "Insert, reject and flush events. The preceding eviction panel uses the sampled counters so it can see asynchronous evictions.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT at, rank, kind, reason, outcome, blocks, bytes, ms, mem_evicted, ssd_evicted, left, skipped, dropped\nFROM leo.cache_events FINAL\nWHERE $__timeFilter(at)\nORDER BY at DESC\nLIMIT 100",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bytes"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ms"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 29,
+      "title": "Prefix SSD persistence and restart reuse",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 68,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 30,
+      "title": "Prefix SSD write backlog per rank",
+      "description": "Latest sample per time bucket and rank. dirty: payload bytes put but not yet on SSD (lost if the rank is killed); spilled: the part already evicted from memory, held only for the writer (bounded; the oldest are dropped past it). The writer drains both on its own; a stop flush writes what is left within 3.5 s.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(prefix_dirty_bytes), tuple(at, reason)).1 AS dirty,\n       argMax(tuple(prefix_spilled_bytes), tuple(at, reason)).1 AS spilled\nFROM leo.resources FINAL\nWHERE $__timeFilter(at) AND prefix_dirty_bytes IS NOT NULL\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "title": "Prefix SSD writes, skips and drops per rank",
+      "description": "Deltas of cumulative counters within each run and rank (a new run starts from its own first sample). written: blocks published to SSD; skipped: write attempts under the free-disk reserve or failed (the block stays dirty and retries after a backoff); dropped: spilled blocks lost unwritten over the spill bound.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time, concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       sum(greatest(0, toInt64(ssd_writes) - toInt64(prev_writes))) AS written,\n       sum(greatest(0, toInt64(ssd_write_skips) - toInt64(prev_skips))) AS skipped,\n       sum(greatest(0, toInt64(ssd_spill_drops) - toInt64(prev_drops))) AS dropped\nFROM (\n    SELECT at, host, rank, ssd_writes, ssd_write_skips, ssd_spill_drops,\n           lagInFrame(ssd_writes) OVER samples AS prev_writes,\n           lagInFrame(ssd_write_skips) OVER samples AS prev_skips,\n           lagInFrame(ssd_spill_drops) OVER samples AS prev_drops\n    FROM leo.resources FINAL\n    WHERE $__timeFilter(at) AND ssd_writes IS NOT NULL\n    WINDOW samples AS (PARTITION BY host, rank, run ORDER BY at, reason)\n)\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 55,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "SSD tier at each start, by run and rank",
+      "description": "Latest sample of each run and rank. files: block files indexed at open; compatible: of them, headers checked and usable after the restart; invalid build / foreign / damaged: files deleted (cumulative) as another build's (any new leo binary), another layout, config, format or TP position, or damaged; index ms: the header scan (empty while it ran); reopened held / hits: files from before the restart still held, and loads of them. Runs from builds before these columns show empty cells.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 77,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT min(at) AS started, run, rank, host,\n       argMax(tuple(ssd_startup_files), tuple(at, reason)).1 AS files,\n       argMax(tuple(ssd_startup_compatible), tuple(at, reason)).1 AS compatible,\n       argMax(tuple(ssd_invalid_build), tuple(at, reason)).1 AS `invalid build`,\n       argMax(tuple(ssd_invalid_foreign), tuple(at, reason)).1 AS `invalid foreign`,\n       argMax(tuple(ssd_invalid_damaged), tuple(at, reason)).1 AS `invalid damaged`,\n       argMax(tuple(ssd_index_ms), tuple(at, reason)).1 AS `index ms`,\n       argMax(tuple(ssd_reopened_blocks), tuple(at, reason)).1 AS `reopened held`,\n       argMax(tuple(ssd_reopened_hits), tuple(at, reason)).1 AS `reopened hits`\nFROM leo.resources FINAL\nWHERE $__timeFilter(at) AND prefix_ssd_blocks IS NOT NULL\nGROUP BY run, rank, host\nORDER BY started DESC, rank\nLIMIT 50",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 33,
+      "title": "Prompt tokens restored after a restart",
+      "description": "Restored tokens (after the vote) read from SSD files an earlier process wrote, and all SSD-restored tokens (prefill_chunks rows). Requests from builds without requests.reopened_tokens count as provenance unknown.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 77,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(r.at) AS time,\n       sum(ifNull(r.reopened_tokens, 0)) AS `after restart`,\n       sum(c.disk_rows) AS `all SSD`,\n       sumIf(c.disk_rows, r.reopened_tokens IS NULL) AS `SSD, provenance unknown`\nFROM (\n    SELECT at, request_id, reopened_tokens\n    FROM leo.requests FINAL\n    WHERE $__timeFilter(at) AND ttft_ms IS NOT NULL\n) AS r\nLEFT JOIN (\n    SELECT request_id, sum(rows) AS disk_rows\n    FROM leo.prefill_chunks FINAL\n    WHERE $__timeFilter(at) AND source = 'ssd'\n    GROUP BY request_id\n) AS c USING (request_id)\nGROUP BY time\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 55,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Request and launch health",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 22,
+      "title": "HTTP failures and disconnects",
+      "description": "Counts per time bucket. A request can appear in both series.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       countIf(http_status >= 400 OR error != '') AS failures,\n       countIf(client_disconnect) AS disconnects\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)\nGROUP BY time\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 55,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Preemptions, drains and stops",
+      "description": "Counts of leoctl lifecycle events per time bucket.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 86,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       toString(event) AS action, count() AS events\nFROM leo.launches FINAL\nWHERE $__timeFilter(at)\n  AND event IN ('preempt', 'drain', 'stop')\nGROUP BY time, action\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 55,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "row",
+      "title": "Thermals and quiet hours",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 94,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 25,
+      "title": "Fan speed by host",
+      "description": "Latest sample per time bucket and rank: the fastest and the slowest of the Mac's fans (AppleSMC F<i>Ac). A Mac Studio's fans idle at their 1000 RPM floor.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 95,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(fan_rpm), tuple(at, reason)).1 AS fastest, argMax(tuple(fan_rpm_min), tuple(at, reason)).1 AS slowest\nFROM leo.resources FINAL\nWHERE $__timeFilter(at) AND fan_rpm IS NOT NULL\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rotrpm",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "title": "GPU die temperature by host",
+      "description": "Latest sample per time bucket and rank: the hottest GPU die sensor (AppleSMC Tg*).",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 95,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       argMax(tuple(temp_c), tuple(at, reason)).1 AS `GPU die`\nFROM leo.resources FINAL\nWHERE $__timeFilter(at) AND temp_c IS NOT NULL\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "title": "Thermal pressure by host",
+      "description": "The worst macOS thermal pressure level per time bucket and rank (0 nominal, 1 moderate, 2 heavy, 3 trapping, 4 sleeping). Above nominal, macOS throttles the GPU itself.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 103,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time,\n       concat('rank ', toString(rank), ' (', host, ')') AS machine,\n       max(multiIf(thermal_pressure = 'nominal', 0, thermal_pressure = 'moderate', 1, thermal_pressure = 'heavy', 2,\n                   thermal_pressure = 'trapping', 3, 4)) AS `thermal pressure`\nFROM leo.resources FINAL\nWHERE $__timeFilter(at) AND thermal_pressure != ''\nGROUP BY time, machine\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "max": 4,
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "nominal"
+                },
+                "1": {
+                  "text": "moderate"
+                },
+                "2": {
+                  "text": "heavy"
+                },
+                "3": {
+                  "text": "trapping"
+                },
+                "4": {
+                  "text": "sleeping"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "title": "Power vs target over time",
+      "description": "Mean power per time bucket and host: the GPU (IOReport GPU Energy, what the quiet-hours controller holds at the target) and the whole Mac (SMC DC input). The target is the throttle in watts of the compute prefill chunks and decode blocks in the bucket; no target line means unthrottled.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 103,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT time, series, value\nFROM (\n    SELECT $__timeInterval(at) AS time, concat(host, ' GPU') AS series, avg(gpu_w) AS value\n    FROM leo.resources FINAL\n    WHERE $__timeFilter(at) AND gpu_w IS NOT NULL\n    GROUP BY time, series\n    UNION ALL\n    SELECT $__timeInterval(at) AS time, concat(host, ' whole Mac') AS series, avg(package_w) AS value\n    FROM leo.resources FINAL\n    WHERE $__timeFilter(at) AND package_w IS NOT NULL\n    GROUP BY time, series\n    UNION ALL\n    SELECT $__timeInterval(at) AS time, 'target' AS series, max(toFloat64OrNull(toString(throttle))) AS value\n    FROM (\n        SELECT at, throttle FROM leo.decode_blocks FINAL WHERE $__timeFilter(at) AND throttle != 'none'\n        UNION ALL\n        SELECT at, throttle FROM leo.prefill_chunks FINAL WHERE $__timeFilter(at) AND source = 'compute' AND throttle != 'none'\n    )\n    GROUP BY time, series\n)\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*target.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "type": "row",
+      "title": "Concurrency and aggregate throughput",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 111,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 35,
+      "title": "Live concurrency over time",
+      "description": "From `load_intervals` (rank 0): the mean live decoding streams and competing prefilling sequences over each window (stream-milliseconds / window, idle time included: an idle window is 0), the most live decoding streams any tick in the window ran with, and the engine's busy fraction. Live decoding streams are counted at each scheduler tick (prefilled and not ended; queued requests are not in it). Each row's interval [at − wall_ms, at] is spread over the windows it overlaps, in proportion to the overlap (its tokens are taken as uniform within it), so a long tick or interval adds to every window it spans. Only time inside the selected range counts: rows crossing its edges count for their in-range part, and the first and last windows are divided by their in-range length.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 112,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "30s",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "WITH toUInt64($__interval_s * 1000) AS step_ms,\n     toFloat64(toUnixTimestamp($__fromTime)) * 1000 AS from_ms,\n     toFloat64(toUnixTimestamp($__toTime)) * 1000 AS to_ms\nSELECT toDateTime(intDiv(b, 1000)) AS time,\n       sum(decoding * overlap) / max(win) AS `mean decoding streams`,\n       sum(prefilling * overlap) / max(win) AS `mean prefilling sequences`,\n       maxIf(decoding, overlap > 0) AS `max decoding streams`,\n       sum(overlap) / max(win) AS `busy fraction`\nFROM (\n    SELECT decoding, prefilling, wall_ms, at,\n           toFloat64(toUnixTimestamp64Milli(at)) AS e, e - wall_ms AS s,\n           arrayJoin(range(toUInt64(intDiv(toUInt64(greatest(s, from_ms)), step_ms) * step_ms),\n                           toUInt64(least(e, to_ms)) + 1, step_ms)) AS b,\n           least(toFloat64(b + step_ms), to_ms) - greatest(toFloat64(b), from_ms) AS win,\n           greatest(0., least(e, toFloat64(b + step_ms), to_ms) - greatest(s, toFloat64(b), from_ms)) AS overlap,\n           if(wall_ms > 0, overlap / wall_ms, toFloat64(b = intDiv(toUInt64(e), step_ms) * step_ms)) AS share\n    FROM leo.load_intervals FINAL\n    WHERE rank = 0 AND at >= $__fromTime AND toFloat64(toUnixTimestamp64Milli(at)) - wall_ms <= to_ms\n)\nWHERE win > 0\nGROUP BY time\nORDER BY time WITH FILL FROM toStartOfInterval($__fromTime, INTERVAL $__interval_s second) TO $__toTime STEP $__interval_s",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "title": "Aggregate decoded and computed-prefill tokens/s",
+      "description": "From `load_intervals` (rank 0 only, so tensor-parallel ranks are not counted twice): tokens reported to clients (rejected drafts, stop tokens and lookahead steps built in vain are not counted; a cancelled request's tokens up to its cancel are), the same without each stream's first-token tick, and prompt rows actually computed by prefill (restored prefix-cache tokens excluded, replay after a hit included). Each is a sum over the window divided by the window's wall time, idle included: not a sum of request rates, so no spikes at completion. Each row's interval [at − wall_ms, at] is spread over the windows it overlaps, in proportion to the overlap (its tokens are taken as uniform within it), so a long tick or interval adds to every window it spans. Only time inside the selected range counts: rows crossing its edges count for their in-range part, and the first and last windows are divided by their in-range length.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 112,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "30s",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "WITH toUInt64($__interval_s * 1000) AS step_ms,\n     toFloat64(toUnixTimestamp($__fromTime)) * 1000 AS from_ms,\n     toFloat64(toUnixTimestamp($__toTime)) * 1000 AS to_ms\nSELECT toDateTime(intDiv(b, 1000)) AS time,\n       sum(decode_tokens * share) / (max(win) / 1000) AS `decoded`,\n       sum((decode_tokens - startup_tokens) * share) / (max(win) / 1000) AS `decoded after first tokens`,\n       sum(prefill_tokens * share) / (max(win) / 1000) AS `computed prefill`\nFROM (\n    SELECT decode_tokens, startup_tokens, prefill_tokens, wall_ms, at,\n           toFloat64(toUnixTimestamp64Milli(at)) AS e, e - wall_ms AS s,\n           arrayJoin(range(toUInt64(intDiv(toUInt64(greatest(s, from_ms)), step_ms) * step_ms),\n                           toUInt64(least(e, to_ms)) + 1, step_ms)) AS b,\n           least(toFloat64(b + step_ms), to_ms) - greatest(toFloat64(b), from_ms) AS win,\n           greatest(0., least(e, toFloat64(b + step_ms), to_ms) - greatest(s, toFloat64(b), from_ms)) AS overlap,\n           if(wall_ms > 0, overlap / wall_ms, toFloat64(b = intDiv(toUInt64(e), step_ms) * step_ms)) AS share\n    FROM leo.load_intervals FINAL\n    WHERE rank = 0 AND at >= $__fromTime AND toFloat64(toUnixTimestamp64Milli(at)) - wall_ms <= to_ms\n)\nWHERE win > 0\nGROUP BY time\nORDER BY time WITH FILL FROM toStartOfInterval($__fromTime, INTERVAL $__interval_s second) TO $__toTime STEP $__interval_s",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "title": "Per-stream decode tok/s by live streams",
+      "description": "From `stream_segments`: a stream's decode speed while the load stayed the same (live decoding streams, itself included; competing prefill; throttle), from the end of its first-token tick. Percentiles are weighted by segment wall time (stream-time), mean = tokens / stream-seconds, width = mean rows of the decode units it ran in (below the live streams when batches were split or sequences took turns). Thinking comes from the request's row (unknown while in flight or from older builds). Segments with fewer than `min_ticks` ticks are left out (whole-tick quantization). LOW SUPPORT: under 30 stream-seconds.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 120,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT s.decoding AS `live streams`, if(s.prefilling > 0, 'yes', 'no') AS `competing prefill`,\n       s.decode_mode AS mode, if(s.sampled, 'sampled', 'greedy') AS strategy,\n       if(t.thinking IS NULL, 'unknown', if(assumeNotNull(t.thinking), 'on', 'off')) AS thinking, s.throttle AS throttle,\n       round(quantileExactWeighted(0.1)(s.tok_s, toUInt64(s.wall_ms)), 1) AS p10,\n       round(quantileExactWeighted(0.5)(s.tok_s, toUInt64(s.wall_ms)), 1) AS p50,\n       round(quantileExactWeighted(0.9)(s.tok_s, toUInt64(s.wall_ms)), 1) AS p90,\n       round(sum(s.tokens) / (sum(s.wall_ms) / 1000), 1) AS mean,\n       round(sum(s.width_sum) / sum(s.ticks), 2) AS `mean width`,\n       round(sum(s.wall_ms) / 1000, 1) AS `stream-seconds`, count() AS segments, uniqExact(s.request_id) AS requests,\n       if(sum(s.wall_ms) < 30000, 'LOW SUPPORT', '') AS support\nFROM (\n    SELECT request_id, decoding, prefilling, decode_mode, sampled, throttle, tok_s, wall_ms, tokens, width_sum, ticks\n    FROM leo.stream_segments FINAL\n    WHERE $__timeFilter(at) AND ticks >= ${min_ticks}\n) AS s\nLEFT JOIN (\n    SELECT request_id, thinking\n    FROM leo.requests FINAL\n    WHERE at >= $__fromTime - INTERVAL 1 DAY AND at <= $__toTime\n) AS t ON s.request_id = t.request_id\nGROUP BY `live streams`, `competing prefill`, mode, strategy, thinking, throttle\nORDER BY `live streams`, `competing prefill`, mode, strategy, thinking, throttle",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p10"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p90"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stream-seconds"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 38,
+      "title": "Per-stream decode tok/s by live streams and context",
+      "description": "As the table above, by 4,096-token bins of the context at the segment's start and whether a sequence prefilled beside the streams, without the thinking split.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 129,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT decoding AS `live streams`, if(prefilling > 0, 'yes', 'no') AS `competing prefill`,\n       intDiv(ctx_start, 4096) * 4096 AS `context from`, decode_mode AS mode,\n       if(sampled, 'sampled', 'greedy') AS strategy, throttle,\n       round(quantileExactWeighted(0.1)(tok_s, toUInt64(wall_ms)), 1) AS p10,\n       round(quantileExactWeighted(0.5)(tok_s, toUInt64(wall_ms)), 1) AS p50,\n       round(quantileExactWeighted(0.9)(tok_s, toUInt64(wall_ms)), 1) AS p90,\n       round(sum(tokens) / (sum(wall_ms) / 1000), 1) AS mean,\n       round(sum(wall_ms) / 1000, 1) AS `stream-seconds`, count() AS segments, uniqExact(request_id) AS requests,\n       if(sum(wall_ms) < 30000, 'LOW SUPPORT', '') AS support\nFROM leo.stream_segments FINAL\nWHERE $__timeFilter(at) AND ticks >= ${min_ticks}\nGROUP BY `live streams`, `competing prefill`, `context from`, mode, strategy, throttle\nORDER BY `live streams`, `competing prefill`, `context from`, mode, strategy, throttle",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p10"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p90"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stream-seconds"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 39,
+      "title": "Sample support by live streams, competing prefill, context, throttle and mode",
+      "description": "How much stream time each cell of the rate tables rests on, before reading its rate: all segments, and of them those shorter than `min_ticks` ticks (left out of the rates).",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 129,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT decoding AS `live streams`, if(prefilling > 0, 'yes', 'no') AS `competing prefill`,\n       intDiv(ctx_start, 4096) * 4096 AS `context from`, throttle, decode_mode AS mode,\n       round(sum(wall_ms) / 1000, 1) AS `stream-seconds`, count() AS segments,\n       countIf(ticks < ${min_ticks}) AS `short segments`, uniqExact(request_id) AS requests\nFROM leo.stream_segments FINAL\nWHERE $__timeFilter(at)\nGROUP BY `live streams`, `competing prefill`, `context from`, throttle, mode\nORDER BY `live streams`, `competing prefill`, `context from`, throttle, mode",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stream-seconds"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 40,
+      "title": "Per-stream decode tok/s over time by live streams",
+      "description": "Stream-time-weighted p50 and mean (tokens / stream-seconds) of the `stream_segments` ending in each window, one series per live-stream count. Segments with fewer than `min_ticks` ticks are left out.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 138,
+        "w": 12,
+        "h": 8
+      },
+      "interval": "30s",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT $__timeInterval(at) AS time, concat(toString(decoding), ' streams') AS bucket,\n       quantileExactWeighted(0.5)(tok_s, toUInt64(wall_ms)) AS p50,\n       sum(tokens) / (sum(wall_ms) / 1000) AS mean\nFROM leo.stream_segments FINAL\nWHERE $__timeFilter(at) AND ticks >= ${min_ticks} AND wall_ms > 0\nGROUP BY time, bucket\nORDER BY time",
+          "format": 0
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "title": "Busy time by live decoding streams",
+      "description": "The engine's busy wall time (`load_intervals`, idle excluded) by live decoding streams: its share, the part with a sequence prefilling beside them, and the wall time of the prefill ticks themselves.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 138,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT decoding AS `live streams`,\n       round(sum(wall_ms) / 1000, 1) AS `busy s`,\n       round(100 * sum(wall_ms) / sum(sum(wall_ms)) OVER (), 1) AS `share %`,\n       round(sumIf(wall_ms, prefilling > 0) / 1000, 1) AS `with prefill s`,\n       round(sum(prefill_ms) / 1000, 1) AS `prefill ticks s`\nFROM leo.load_intervals FINAL\nWHERE $__timeFilter(at) AND rank = 0\nGROUP BY `live streams`\nORDER BY `live streams`",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 42,
+      "title": "Request-level cross-check: constant live streams",
+      "description": "From `requests`: requests whose live decoding streams stayed constant over their whole rate clock (`streams_min` = `streams_max`), their p50 whole-request decode rate. The last line counts requests with unknown live streams (NULL `streams_max`: 0 or 1 token, a cancel before the clock started, or a build before these columns); they are never counted as 1. `concurrency` is the legacy admission snapshot and is not used here.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 146,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT toString(streams_max) AS `live streams`, round(quantileExact(0.5)(decode_tok_s), 1) AS `p50 request decode`,\n       count() AS requests\nFROM leo.requests FINAL\nWHERE $__timeFilter(at) AND streams_max IS NOT NULL AND streams_min = streams_max AND decode_tok_s IS NOT NULL\nGROUP BY streams_max\nUNION ALL\nSELECT 'unknown (NULL streams_max)' AS `live streams`, NULL AS `p50 request decode`,\n       countIf(streams_max IS NULL) AS requests\nFROM leo.requests FINAL\nWHERE $__timeFilter(at)",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50 request decode"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 43,
+      "title": "Concurrency telemetry coverage",
+      "description": "Whether the range has the new telemetry: requests with and without `streams_max`, the newest `load_intervals` row, and rank 0's periodic `resources` samples (a live process writes them while idle too, so samples without load intervals mean idle, not missing telemetry).",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "${clickhouse}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 146,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${clickhouse}"
+          },
+          "editorType": "sql",
+          "queryType": "sql",
+          "rawSql": "SELECT\n    (SELECT countIf(streams_max IS NOT NULL) FROM leo.requests FINAL WHERE $__timeFilter(at)) AS `requests with streams`,\n    (SELECT countIf(streams_max IS NULL) FROM leo.requests FINAL WHERE $__timeFilter(at)) AS `requests without`,\n    (SELECT max(at) FROM leo.load_intervals FINAL WHERE $__timeFilter(at)) AS `newest load interval`,\n    (SELECT count() FROM leo.resources FINAL WHERE $__timeFilter(at) AND rank = 0 AND reason = 'interval') AS `rank-0 resource samples`",
+          "format": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}

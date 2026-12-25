@@ -1,0 +1,3 @@
+Leo kernels/leo/moe_nax
+Adapted from oMLX (https://github.com/jundot/omlx), omlx/patches/m5_gather_qmm_nax.py, licensed under the Apache
+License, Version 2.0 (LICENSE in this directory). Modified by Leo: see PROVENANCE.md for the list of changes.

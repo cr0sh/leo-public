@@ -1,0 +1,637 @@
+--- a/mlx/backend/metal/device.cpp
++++ b/mlx/backend/metal/device.cpp
+@@ -47,6 +47,39 @@
+ // leo: mlx.metallib embedded in the executable by leo-mlx-sys (cpp/metallib.S).
+ extern "C" const unsigned char leo_mlx_metallib[];
+ extern "C" const unsigned char leo_mlx_metallib_end[];
++
++// leo: command-buffer commit hook (mlx-patches/0002-trace-hooks.patch). Null unless the embedding
++// program sets it. Called with stage 0 right before MTLCommandBuffer::commit (handlers may still be
++// added) and stage 1 right after it returned, with the buffer's op and input-element counts.
++extern "C" {
++typedef void (*leo_mlx_commit_hook_fn)(
++    void* command_buffer,
++    int stage,
++    unsigned long long ops,
++    unsigned long long bytes);
++leo_mlx_commit_hook_fn leo_mlx_commit_hook = nullptr;
++
++// Probe-only process overrides. Zero keeps the device/environment limit.
++static int leo_max_ops = 0, leo_max_mb = 0;
++void leo_mlx_set_buffer_limits(int ops, int mb) {
++  __atomic_store_n(&leo_max_ops, ops, __ATOMIC_RELAXED);
++  __atomic_store_n(&leo_max_mb, mb, __ATOMIC_RELAXED);
++}
++}
++
++// leo: the encode and wait hook (device.h).
++leo_mlx_encode_hook_fn leo_mlx_encode_hook = nullptr;
++
++// leo: compute-pass hook (mlx-patches/0002-trace-hooks.patch). Null unless the embedding program
++// sets it. Called right before a compute encoder is created, with the command buffer and a new
++// MTLComputePassDescriptor of MLX's dispatch type: it may attach counter sample buffers and returns
++// true to have the encoder made from the descriptor, false to have MLX's own call make it.
++extern "C" {
++typedef bool (*leo_mlx_pass_hook_fn)(
++    void* command_buffer,
++    void* compute_pass_descriptor);
++leo_mlx_pass_hook_fn leo_mlx_pass_hook = nullptr;
++}
+ 
+ namespace mlx::core::metal {
+ 
+@@ -498,6 +531,10 @@
+ void CommandEncoder::dispatch_threadgroups(
+     MTL::Size grid_dims,
+     MTL::Size group_dims) {
++  if (auto hook = leo_mlx_encode_hook_get()) {
++    LeoMlxDispatch d{grid_dims, group_dims, true};
++    hook(LEO_MLX_DISPATCH, buffer_.get(), nullptr, 0, (uintptr_t)&d, needs_barrier_);
++  }
+   maybeInsertBarrier();
+   buffer_ops_++;
+   get_command_encoder()->dispatchThreadgroups(grid_dims, group_dims);
+@@ -506,12 +543,19 @@
+ void CommandEncoder::dispatch_threads(
+     MTL::Size grid_dims,
+     MTL::Size group_dims) {
++  if (auto hook = leo_mlx_encode_hook_get()) {
++    LeoMlxDispatch d{grid_dims, group_dims, false};
++    hook(LEO_MLX_DISPATCH, buffer_.get(), nullptr, 0, (uintptr_t)&d, needs_barrier_);
++  }
+   maybeInsertBarrier();
+   buffer_ops_++;
+   get_command_encoder()->dispatchThreads(grid_dims, group_dims);
+ }
+ 
+ void CommandEncoder::barrier() {
++  if (auto hook = leo_mlx_encode_hook_get()) {
++    hook(LEO_MLX_BARRIER, buffer_.get(), nullptr, 0, 0, 0);
++  }
+   get_command_encoder()->memoryBarrier(MTL::BarrierScopeBuffers);
+ }
+ 
+@@ -547,6 +591,8 @@
+     SmallUnorderedSet<NS::SharedPtr<MTL::Fence>, 0> waiting_on;
+   };
+   // Allocate before encoding, so a retry can redo the work.
++  auto leo_hook = leo_mlx_encode_hook_get();
++  SmallUnorderedSet<MTL::Fence*> leo_spin_only;
+   auto done = std::make_shared<Done>();
+   buffer_->addCompletedHandler([this, done](MTL::CommandBuffer*) {
+     std::lock_guard lk(outputs_mtx_);
+@@ -573,7 +619,9 @@
+     if (wait_in_flight_) {
+       for (auto& [_, fence] : prev_ce_outputs_) {
+         if (fence != fence_) {
+-          done->waiting_on.insert(fence);
++          if (done->waiting_on.insert(fence).second && leo_hook) {
++            leo_spin_only.insert(fence.get());
++          }
+         }
+       }
+     }
+@@ -584,8 +632,26 @@
+ 
+   for (auto& fence : done->waiting_on) {
+     encoder_->waitForFence(fence.get());
++    if (leo_hook) {
++      leo_hook(
++          LEO_MLX_ENCODER_WAIT,
++          buffer_.get(),
++          nullptr,
++          0,
++          (uintptr_t)fence.get(),
++          leo_spin_only.contains(fence.get()));
++    }
+   }
+   encoder_->updateFence(fence_.get());
++  if (leo_hook) {
++    leo_hook(
++        LEO_MLX_ENCODER_END,
++        buffer_.get(),
++        nullptr,
++        0,
++        (uintptr_t)fence_.get(),
++        done->waiting_on.size());
++  }
+   done->fence = std::move(fence_);
+   done->temporaries = std::move(temporaries_);
+   done->all_outputs = std::move(all_outputs_);
+@@ -612,6 +678,15 @@
+   auto* mtl_event = event.cast<EventImpl>().mtl_event();
+   signal_events_.push_back({std::move(event), value});
+   buffer_->encodeSignalEvent(mtl_event, value);
++  if (auto leo_hook = leo_mlx_encode_hook_get()) {
++    leo_hook(
++        LEO_MLX_EVENT_SIGNAL,
++        buffer_.get(),
++        nullptr,
++        0,
++        (uintptr_t)mtl_event,
++        value);
++  }
+ }
+ 
+ void CommandEncoder::wait_event(Event event, uint64_t value) {
+@@ -619,13 +694,35 @@
+   auto* mtl_event = event.cast<EventImpl>().mtl_event();
+   wait_events_.push_back(std::move(event));
+   buffer_->encodeWait(mtl_event, value);
++  if (auto leo_hook = leo_mlx_encode_hook_get()) {
++    leo_hook(
++        LEO_MLX_EVENT_WAIT,
++        buffer_.get(),
++        nullptr,
++        0,
++        (uintptr_t)mtl_event,
++        value);
++  }
+ }
+ 
+ bool CommandEncoder::needs_commit() const {
+   auto [max_ops, max_mb] = device_.get_default_max_ops_mb_per_buffer();
+   max_ops = env::max_ops_per_buffer(max_ops);
+   max_mb = env::max_mb_per_buffer(max_mb);
+-  return (buffer_ops_ > max_ops) || ((buffer_sizes_ >> 20) > max_mb);
++  if (auto ops = __atomic_load_n(&leo_max_ops, __ATOMIC_RELAXED)) {
++    max_ops = ops;
++  }
++  if (auto mb = __atomic_load_n(&leo_max_mb, __ATOMIC_RELAXED)) {
++    max_mb = mb;
++  }
++  const bool ops = buffer_ops_ > max_ops;
++  const bool size = (buffer_sizes_ >> 20) > max_mb;
++  if (ops || size) {
++    if (auto hook = leo_mlx_encode_hook_get()) {
++      hook(LEO_MLX_COMMIT_REASON, buffer_.get(), nullptr, 0, ops, size);
++    }
++  }
++  return ops || size;
+ }
+ 
+ void CommandEncoder::commit(std::function<void()> completion) {
+@@ -686,7 +783,14 @@
+   done->wait_events = std::move(wait_events_);
+   done->signal_events = std::move(signal_events_);
+   done->completion = std::move(completion);
++  auto leo_hook = __atomic_load_n(&leo_mlx_commit_hook, __ATOMIC_ACQUIRE);
++  if (leo_hook) {
++    leo_hook(buffer_.get(), 0, buffer_ops_, buffer_sizes_);
++  }
+   buffer_->commit();
++  if (leo_hook) {
++    leo_hook(buffer_.get(), 1, buffer_ops_, buffer_sizes_);
++  }
+   buffer_ = std::move(next);
+   buffer_ops_ = 0;
+   buffer_sizes_ = 0;
+@@ -745,8 +849,20 @@
+ MTL::ComputeCommandEncoder* CommandEncoder::get_command_encoder() {
+   if (!encoder_) {
+     error_.check();
++    MTL::ComputeCommandEncoder* leo_encoder = nullptr;
++    auto leo_hook = __atomic_load_n(&leo_mlx_pass_hook, __ATOMIC_ACQUIRE);
++    if (leo_hook) {
++      auto* leo_desc = MTL::ComputePassDescriptor::alloc()->init();
++      leo_desc->setDispatchType(MTL::DispatchTypeConcurrent);
++      if (leo_hook(buffer_.get(), leo_desc)) {
++        leo_encoder = buffer_->computeCommandEncoder(leo_desc);
++      }
++      leo_desc->release();
++    }
+     encoder_ = NS::RetainPtr(
+-        buffer_->computeCommandEncoder(MTL::DispatchTypeConcurrent));
++        leo_encoder
++            ? leo_encoder
++            : buffer_->computeCommandEncoder(MTL::DispatchTypeConcurrent));
+     fence_ = NS::TransferPtr(device_.mtl_device()->newFence());
+   }
+   return encoder_.get();
+--- a/mlx/backend/metal/device.h
++++ b/mlx/backend/metal/device.h
+@@ -15,6 +15,50 @@
+ #include "mlx/device.h"
+ #include "mlx/small_unordered_set.h"
+ 
++#include <mach/mach_time.h>
++
++// leo: encode and wait hook (mlx-patches/0002-trace-hooks.patch), defined in device.cpp. Null unless the
++// embedding program sets it; while null each site costs one atomic pointer load. command_buffer is the
++// MTLCommandBuffer encoded into (null for the CPU-stream kinds), t0 a start in mach_absolute_time ticks (0:
++// none), a and b per kind.
++extern "C" {
++typedef void (*leo_mlx_encode_hook_fn)(
++    int kind,
++    void* command_buffer,
++    const char* name,
++    unsigned long long t0,
++    unsigned long long a,
++    unsigned long long b);
++extern leo_mlx_encode_hook_fn leo_mlx_encode_hook;
++}
++
++enum {
++  LEO_MLX_OP = 0, // gpu::eval: name, t0 before eval_gpu, a = dispatches it encoded
++  LEO_MLX_FENCE_WAIT = 1, // fast-fence wait kernel: a = fence, b = value
++  LEO_MLX_FENCE_UPDATE = 2, // fast-fence update kernel: a = fence, b = value
++  LEO_MLX_EVENT_WAIT = 3, // encodeWait: a = MTLSharedEvent, b = value
++  LEO_MLX_EVENT_SIGNAL = 4, // encodeSignalEvent: a = MTLSharedEvent, b = value
++  LEO_MLX_ENCODER_WAIT = 5, // waitForFence: a = MTLFence, b = 1 if only for wait_in_flight
++  LEO_MLX_ENCODER_END = 6, // end_encoding: a = the encoder's MTLFence, b = fences waited
++  LEO_MLX_CPU_FENCE_SET = 7, // CPU stream stored a fast-fence value: a = fence, b = value
++  LEO_MLX_CPU_FENCE_WAIT = 8, // CPU stream fast-fence wait returned: t0 its start, a = fence, b = value
++  LEO_MLX_CPU_EVENT_WAIT = 9, // CPU stream event wait returned: t0 its start, a = MTLSharedEvent, b = value
++  LEO_MLX_CPU_EVENT_SIGNAL = 10, // CPU stream signalled: a = MTLSharedEvent, b = value
++  LEO_MLX_PIPELINE = 11, // a = MTLComputePipelineState
++  LEO_MLX_DISPATCH = 12, // a = LeoMlxDispatch*, b = automatic barrier
++  LEO_MLX_BARRIER = 13, // explicit memoryBarrier
++  LEO_MLX_COMMIT_REASON = 14, // a = over op limit, b = over size limit
++};
++
++struct LeoMlxDispatch {
++  MTL::Size grid, group;
++  bool threadgroups;
++};
++
++inline leo_mlx_encode_hook_fn leo_mlx_encode_hook_get() {
++  return __atomic_load_n(&leo_mlx_encode_hook, __ATOMIC_ACQUIRE);
++}
++
+ namespace mlx::core::metal {
+ 
+ using MTLFCList =
+@@ -58,6 +102,9 @@
+   void maybeInsertBarrier();
+ 
+   void set_compute_pipeline_state(MTL::ComputePipelineState* kernel) {
++    if (auto hook = leo_mlx_encode_hook_get()) {
++      hook(LEO_MLX_PIPELINE, buffer_.get(), nullptr, 0, (uintptr_t)kernel, 0);
++    }
+     get_command_encoder()->setComputePipelineState(kernel);
+   }
+ 
+@@ -112,6 +159,11 @@
+     return buffer_.get();
+   }
+ 
++  // leo: dispatches in the current command buffer (mlx-patches/0002-trace-hooks.patch).
++  int leo_buffer_ops() const {
++    return buffer_ops_;
++  }
++
+  private:
+   MTL::ComputeCommandEncoder* get_command_encoder();
+ 
+@@ -211,6 +263,19 @@
+       const MTLFCList& func_consts = {},
+       const std::vector<MTL::Function*>& linked_functions = {});
+ 
++  // leo: a pipeline's cache key, for the trace (mlx-patches/0002-trace-hooks.patch).
++  std::string leo_kernel_name(MTL::ComputePipelineState* pipeline) {
++    std::shared_lock lock(kernel_mtx_);
++    for (const auto& [_, kernels] : library_kernels_) {
++      for (const auto& [name, kernel] : kernels) {
++        if (kernel.get() == pipeline) {
++          return name;
++        }
++      }
++    }
++    return "<unknown>";
++  }
++
+   ResidencySets& residency_sets() {
+     return residency_sets_;
+   }
+--- a/mlx/backend/metal/eval.cpp
++++ b/mlx/backend/metal/eval.cpp
+@@ -42,7 +42,21 @@
+     }
+ 
+     debug_set_primitive_buffer_label(command_buffer, arr.primitive());
++    auto leo_hook = leo_mlx_encode_hook_get();
++    uint64_t leo_t0 = leo_hook ? mach_absolute_time() : 0;
++    int leo_ops = leo_hook ? encoder.leo_buffer_ops() : 0;
+     arr.primitive().eval_gpu(arr.inputs(), outputs);
++    if (leo_hook) {
++      auto* cb = encoder.get_command_buffer();
++      int ops = encoder.leo_buffer_ops();
++      leo_hook(
++          LEO_MLX_OP,
++          cb,
++          arr.primitive().name(),
++          leo_t0,
++          cb == command_buffer && ops >= leo_ops ? ops - leo_ops : ops,
++          0);
++    }
+   }
+   // The kernel is queued, so a later failure must not run it again.
+   arr.set_status(array::Status::evaluated);
+--- a/mlx/backend/metal/event.cpp
++++ b/mlx/backend/metal/event.cpp
+@@ -52,7 +52,18 @@
+ void Event::wait(Stream stream) {
+   if (stream.device == Device::cpu) {
+     scheduler::wait_event(stream, *this, [value = value()](Event& self) {
++      auto leo_hook = leo_mlx_encode_hook_get();
++      uint64_t leo_t0 = leo_hook ? mach_absolute_time() : 0;
+       self.cast<metal::EventImpl>().wait(value);
++      if (leo_hook) {
++        leo_hook(
++            LEO_MLX_CPU_EVENT_WAIT,
++            nullptr,
++            nullptr,
++            leo_t0,
++            (uintptr_t)self.cast<metal::EventImpl>().mtl_event(),
++            value);
++      }
+     });
+   } else {
+     auto& encoder = metal::get_command_encoder(stream);
+@@ -64,6 +75,15 @@
+   if (stream.device == Device::cpu) {
+     scheduler::signal_event(stream, *this, [value = value()](Event& self) {
+       self.cast<metal::EventImpl>().signal(value);
++      if (auto leo_hook = leo_mlx_encode_hook_get()) {
++        leo_hook(
++            LEO_MLX_CPU_EVENT_SIGNAL,
++            nullptr,
++            nullptr,
++            0,
++            (uintptr_t)self.cast<metal::EventImpl>().mtl_event(),
++            value);
++      }
+     });
+   } else {
+     auto& encoder = metal::get_command_encoder(stream);
+--- a/mlx/backend/metal/fence.cpp
++++ b/mlx/backend/metal/fence.cpp
+@@ -57,8 +57,19 @@
+   if (stream.device == Device::cpu) {
+     scheduler::enqueue(stream, [fence_ = fence_, value]() mutable {
+       auto& f = *static_cast<FenceImpl*>(fence_.get());
++      auto leo_hook = leo_mlx_encode_hook_get();
++      uint64_t leo_t0 = leo_hook ? mach_absolute_time() : 0;
+       while (f.cpu_value()[0] < value) {
+       }
++      if (leo_hook) {
++        leo_hook(
++            LEO_MLX_CPU_FENCE_WAIT,
++            nullptr,
++            nullptr,
++            leo_t0,
++            (uintptr_t)fence_.get(),
++            value);
++      }
+     });
+     return;
+   }
+@@ -79,6 +90,15 @@
+   compute_encoder.set_buffer(f.buffer(), 0);
+   compute_encoder.set_bytes(value, 1);
+   compute_encoder.dispatch_threads(kernel_dims, kernel_dims);
++  if (auto leo_hook = leo_mlx_encode_hook_get()) {
++    leo_hook(
++        LEO_MLX_FENCE_WAIT,
++        compute_encoder.get_command_buffer(),
++        nullptr,
++        0,
++        (uintptr_t)fence_.get(),
++        value);
++  }
+   compute_encoder.end_encoding(true);
+ 
+   compute_encoder.get_command_buffer()->addCompletedHandler(
+@@ -99,6 +119,15 @@
+     scheduler::enqueue(stream, [fence_ = fence_, count = f.count]() mutable {
+       auto& f = *static_cast<FenceImpl*>(fence_.get());
+       f.cpu_value()[0] = count;
++      if (auto leo_hook = leo_mlx_encode_hook_get()) {
++        leo_hook(
++            LEO_MLX_CPU_FENCE_SET,
++            nullptr,
++            nullptr,
++            0,
++            (uintptr_t)fence_.get(),
++            count);
++      }
+     });
+     return f.count;
+   }
+@@ -130,6 +159,15 @@
+   compute_encoder.set_buffer(f.buffer(), 0);
+   compute_encoder.set_bytes(f.count, 1);
+   compute_encoder.dispatch_threads(kernel_dims, kernel_dims);
++  if (auto leo_hook = leo_mlx_encode_hook_get()) {
++    leo_hook(
++        LEO_MLX_FENCE_UPDATE,
++        compute_encoder.get_command_buffer(),
++        nullptr,
++        0,
++        (uintptr_t)fence_.get(),
++        f.count);
++  }
+ 
+   compute_encoder.get_command_buffer()->addCompletedHandler(
+       [fence_ = fence_](MTL::CommandBuffer* cbuf) {});
+--- a/mlx/distributed/jaccl/jaccl.cpp
++++ b/mlx/distributed/jaccl/jaccl.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <jaccl/group.h>
+ #include <jaccl/jaccl.h>
++#include <jaccl/leo_trace.h>
+ 
+ #include <optional>
+ #include <sstream>
+@@ -87,7 +88,21 @@
+     encoder.set_input_array(input);
+     encoder.set_output_array(output);
+     encoder.dispatch([in_ptr, out_ptr, n_bytes, dtype, this]() {
++      auto trace = leo_jaccl_trace_get();
++      LeoJacclSpan span(LEO_JACCL_ALL_SUM, n_bytes);
++      uint64_t t0 = trace ? mach_absolute_time() : 0;
+       group_->all_sum(in_ptr, out_ptr, n_bytes, dtype);
++      uint64_t t1 = trace ? mach_absolute_time() : 0;
++      span.finish();
++      if (trace) {
++        trace(
++            LEO_JACCL_ALL_SUM,
++            t0,
++            t1,
++            span.id,
++            n_bytes,
++            group_->size());
++      }
+     });
+   }
+ 
+@@ -125,7 +140,21 @@
+     encoder.set_input_array(input);
+     encoder.set_output_array(output);
+     encoder.dispatch([in_ptr, out_ptr, n_bytes, this]() {
++      auto trace = leo_jaccl_trace_get();
++      LeoJacclSpan span(LEO_JACCL_ALL_GATHER, n_bytes);
++      uint64_t t0 = trace ? mach_absolute_time() : 0;
+       group_->all_gather(in_ptr, out_ptr, n_bytes);
++      uint64_t t1 = trace ? mach_absolute_time() : 0;
++      span.finish();
++      if (trace) {
++        trace(
++            LEO_JACCL_ALL_GATHER,
++            t0,
++            t1,
++            span.id,
++            n_bytes,
++            group_->size());
++      }
+     });
+   }
+ 
+--- /dev/null
++++ b/mlx/distributed/jaccl/lib/jaccl/leo_trace.h
+@@ -0,0 +1,54 @@
++// leo: trace hook (leo-mlx-sys mlx-patches/0002-trace-hooks.patch). Null unless the embedding
++// program sets it; when null, every hook site costs one atomic pointer load.
++#pragma once
++
++#include <mach/mach_time.h>
++
++#include <cstdint>
++
++extern "C" {
++// kind: LEO_JACCL_*; t0/t1 in mach_absolute_time ticks (t0 == t1 for a point event).
++typedef void (*leo_jaccl_trace_fn)(
++    int kind,
++    uint64_t t0,
++    uint64_t t1,
++    uint64_t id,
++    uint64_t bytes,
++    uint64_t aux);
++extern leo_jaccl_trace_fn leo_jaccl_trace;
++// Optional coarse collective begin/end. Non-null only for Instruments.
++typedef uint64_t (*leo_jaccl_begin_fn)(int, uint64_t, uint64_t*);
++typedef void (*leo_jaccl_end_fn)(uint64_t);
++extern leo_jaccl_begin_fn leo_jaccl_begin;
++extern leo_jaccl_end_fn leo_jaccl_end;
++}
++
++enum {
++  LEO_JACCL_ALL_SUM = 0, // the whole all_sum call: id 0, bytes = input bytes
++  LEO_JACCL_ALL_GATHER = 1, // the whole all_gather call: id 0, bytes = input bytes
++  LEO_JACCL_POST_SEND = 2, // around ibv_post_send: id = wr_id, bytes = length
++  LEO_JACCL_POST_RECV = 3, // around ibv_post_recv: id = wr_id, bytes = length
++  LEO_JACCL_SEND_CQE = 4, // a reaped send CQE: id = wr_id, aux = status
++  LEO_JACCL_RECV_CQE = 5, // a reaped recv CQE: id = wr_id, bytes = byte_len, aux = status
++};
++
++inline leo_jaccl_trace_fn leo_jaccl_trace_get() {
++  return __atomic_load_n(&leo_jaccl_trace, __ATOMIC_ACQUIRE);
++}
++
++// Keep the interval paired even if a collective throws. Packet sites never consult this hook.
++struct LeoJacclSpan {
++  uint64_t id = 0, token = 0;
++  LeoJacclSpan(int kind, uint64_t bytes) {
++    if (auto begin = __atomic_load_n(&leo_jaccl_begin, __ATOMIC_ACQUIRE)) {
++      token = begin(kind, bytes, &id);
++    }
++  }
++  void finish() {
++    if (token) {
++      leo_jaccl_end(token);
++      token = 0;
++    }
++  }
++  ~LeoJacclSpan() { finish(); }
++};
+--- a/mlx/distributed/jaccl/lib/jaccl/rdma.cpp
++++ b/mlx/distributed/jaccl/lib/jaccl/rdma.cpp
+@@ -9,6 +9,11 @@
+ 
+ #include "jaccl/rdma.h"
+ 
++// leo: see jaccl/leo_trace.h.
++leo_jaccl_trace_fn leo_jaccl_trace = nullptr;
++leo_jaccl_begin_fn leo_jaccl_begin = nullptr;
++leo_jaccl_end_fn leo_jaccl_end = nullptr;
++
+ #define LOAD_SYMBOL(symbol, variable)                               \
+   {                                                                 \
+     variable = (decltype(variable))dlsym(librdma_handle_, #symbol); \
+--- a/mlx/distributed/jaccl/lib/jaccl/rdma.h
++++ b/mlx/distributed/jaccl/lib/jaccl/rdma.h
+@@ -18,6 +18,7 @@
+ #include <vector>
+ 
+ #include "jaccl/tcp.h"
++#include "jaccl/leo_trace.h"
+ 
+ constexpr const char* IBV_TAG = "[jaccl]";
+ constexpr int SEND_WR = 1;
+@@ -211,11 +212,22 @@
+     work_request.send_flags = IBV_SEND_SIGNALED;
+     work_request.next = nullptr;
+ 
++    auto trace = leo_jaccl_trace_get();
++    uint64_t t0 = trace ? mach_absolute_time() : 0;
+     if (int status =
+             ibv_post_send(queue_pair, &work_request, &bad_work_request);
+         status != 0) {
+       fail("Send failed with error code " + std::to_string(status));
+     }
++    if (trace) {
++      trace(
++          LEO_JACCL_POST_SEND,
++          t0,
++          mach_absolute_time(),
++          work_request_id,
++          entry.length,
++          0);
++    }
+   }
+ 
+   void post_recv(const SharedBuffer& buff, uint64_t work_request_id) {
+@@ -229,16 +241,42 @@
+     work_request.num_sge = 1;
+     work_request.next = nullptr;
+ 
++    auto trace = leo_jaccl_trace_get();
++    uint64_t t0 = trace ? mach_absolute_time() : 0;
+     if (int status =
+             ibv_post_recv(queue_pair, &work_request, &bad_work_request);
+         status != 0) {
+       fail("Recv failed with error code " + std::to_string(status));
++    }
++    if (trace) {
++      trace(
++          LEO_JACCL_POST_RECV,
++          t0,
++          mach_absolute_time(),
++          work_request_id,
++          entry.length,
++          0);
+     }
+   }
+ 
+   int poll(int num_completions, ibv_wc* work_completions) const {
+     int n = ibv_poll_cq(completion_queue, num_completions, work_completions);
+     if (n > 0) {
++      if (auto trace = leo_jaccl_trace_get()) {
++        // One stamp per poll that returned completions (never on an empty poll).
++        uint64_t t = mach_absolute_time();
++        for (int i = 0; i < n; i++) {
++          const ibv_wc& wc = work_completions[i];
++          bool recv = (wc.opcode & IBV_WC_RECV) != 0;
++          trace(
++              recv ? LEO_JACCL_RECV_CQE : LEO_JACCL_SEND_CQE,
++              t,
++              t,
++              wc.wr_id,
++              recv ? wc.byte_len : 0,
++              static_cast<uint64_t>(wc.status));
++        }
++      }
+       check_completions({work_completions, static_cast<size_t>(n)});
+       if (empty_polls_ >= STALL_CHECK_POLLS) {
+         check_stall_end();
